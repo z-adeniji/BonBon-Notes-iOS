@@ -1,0 +1,603 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BD106AD32E02BC0000A27D0C /* MasonryStack in Frameworks */ = {isa = PBXBuildFile; productRef = BD106AD22E02BC0000A27D0C /* MasonryStack */; };
+		BDFD51D82E3DE95A00D86E2F /* build in Resources */ = {isa = PBXBuildFile; fileRef = BDFD51D72E3DE95A00D86E2F /* build */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BD106AB52E02BB1900A27D0C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BD106A9F2E02BB1700A27D0C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BD106AA62E02BB1700A27D0C;
+			remoteInfo = "BonBon Notes";
+		};
+		BD106ABF2E02BB1900A27D0C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BD106A9F2E02BB1700A27D0C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BD106AA62E02BB1700A27D0C;
+			remoteInfo = "BonBon Notes";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		BD106AA72E02BB1700A27D0C /* BonBon Notes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BonBon Notes.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BD106AB42E02BB1900A27D0C /* BonBon NotesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "BonBon NotesTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BD106ABE2E02BB1900A27D0C /* BonBon NotesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "BonBon NotesUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BDFD51D72E3DE95A00D86E2F /* build */ = {isa = PBXFileReference; lastKnownFileType = folder; name = build; path = "../bonbon-workspace-ios/build"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		BD106AA92E02BB1700A27D0C /* BonBon Notes */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "BonBon Notes";
+			sourceTree = "<group>";
+		};
+		BD106AB72E02BB1900A27D0C /* BonBon NotesTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "BonBon NotesTests";
+			sourceTree = "<group>";
+		};
+		BD106AC12E02BB1900A27D0C /* BonBon NotesUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "BonBon NotesUITests";
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BD106AA42E02BB1700A27D0C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BD106AD32E02BC0000A27D0C /* MasonryStack in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD106AB12E02BB1900A27D0C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD106ABB2E02BB1900A27D0C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		BD106A9E2E02BB1700A27D0C = {
+			isa = PBXGroup;
+			children = (
+				BDFD51D72E3DE95A00D86E2F /* build */,
+				BD106AA92E02BB1700A27D0C /* BonBon Notes */,
+				BD106AB72E02BB1900A27D0C /* BonBon NotesTests */,
+				BD106AC12E02BB1900A27D0C /* BonBon NotesUITests */,
+				BD106AA82E02BB1700A27D0C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BD106AA82E02BB1700A27D0C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BD106AA72E02BB1700A27D0C /* BonBon Notes.app */,
+				BD106AB42E02BB1900A27D0C /* BonBon NotesTests.xctest */,
+				BD106ABE2E02BB1900A27D0C /* BonBon NotesUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BD106AA62E02BB1700A27D0C /* BonBon Notes */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD106AC82E02BB1900A27D0C /* Build configuration list for PBXNativeTarget "BonBon Notes" */;
+			buildPhases = (
+				BD106AA32E02BB1700A27D0C /* Sources */,
+				BD106AA42E02BB1700A27D0C /* Frameworks */,
+				BD106AA52E02BB1700A27D0C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BD106AA92E02BB1700A27D0C /* BonBon Notes */,
+			);
+			name = "BonBon Notes";
+			packageProductDependencies = (
+				BD106AD22E02BC0000A27D0C /* MasonryStack */,
+			);
+			productName = "BonBon Notes";
+			productReference = BD106AA72E02BB1700A27D0C /* BonBon Notes.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BD106AB32E02BB1900A27D0C /* BonBon NotesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD106ACB2E02BB1900A27D0C /* Build configuration list for PBXNativeTarget "BonBon NotesTests" */;
+			buildPhases = (
+				BD106AB02E02BB1900A27D0C /* Sources */,
+				BD106AB12E02BB1900A27D0C /* Frameworks */,
+				BD106AB22E02BB1900A27D0C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BD106AB62E02BB1900A27D0C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				BD106AB72E02BB1900A27D0C /* BonBon NotesTests */,
+			);
+			name = "BonBon NotesTests";
+			packageProductDependencies = (
+			);
+			productName = "BonBon NotesTests";
+			productReference = BD106AB42E02BB1900A27D0C /* BonBon NotesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		BD106ABD2E02BB1900A27D0C /* BonBon NotesUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD106ACE2E02BB1900A27D0C /* Build configuration list for PBXNativeTarget "BonBon NotesUITests" */;
+			buildPhases = (
+				BD106ABA2E02BB1900A27D0C /* Sources */,
+				BD106ABB2E02BB1900A27D0C /* Frameworks */,
+				BD106ABC2E02BB1900A27D0C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BD106AC02E02BB1900A27D0C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				BD106AC12E02BB1900A27D0C /* BonBon NotesUITests */,
+			);
+			name = "BonBon NotesUITests";
+			packageProductDependencies = (
+			);
+			productName = "BonBon NotesUITests";
+			productReference = BD106ABE2E02BB1900A27D0C /* BonBon NotesUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BD106A9F2E02BB1700A27D0C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1630;
+				LastUpgradeCheck = 1630;
+				TargetAttributes = {
+					BD106AA62E02BB1700A27D0C = {
+						CreatedOnToolsVersion = 16.3;
+					};
+					BD106AB32E02BB1900A27D0C = {
+						CreatedOnToolsVersion = 16.3;
+						TestTargetID = BD106AA62E02BB1700A27D0C;
+					};
+					BD106ABD2E02BB1900A27D0C = {
+						CreatedOnToolsVersion = 16.3;
+						TestTargetID = BD106AA62E02BB1700A27D0C;
+					};
+				};
+			};
+			buildConfigurationList = BD106AA22E02BB1700A27D0C /* Build configuration list for PBXProject "BonBon Notes" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = BD106A9E2E02BB1700A27D0C;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BD106AD12E02BC0000A27D0C /* XCRemoteSwiftPackageReference "MasonryStack" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BD106AA82E02BB1700A27D0C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BD106AA62E02BB1700A27D0C /* BonBon Notes */,
+				BD106AB32E02BB1900A27D0C /* BonBon NotesTests */,
+				BD106ABD2E02BB1900A27D0C /* BonBon NotesUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BD106AA52E02BB1700A27D0C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BDFD51D82E3DE95A00D86E2F /* build in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD106AB22E02BB1900A27D0C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD106ABC2E02BB1900A27D0C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BD106AA32E02BB1700A27D0C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD106AB02E02BB1900A27D0C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD106ABA2E02BB1900A27D0C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BD106AB62E02BB1900A27D0C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BD106AA62E02BB1700A27D0C /* BonBon Notes */;
+			targetProxy = BD106AB52E02BB1900A27D0C /* PBXContainerItemProxy */;
+		};
+		BD106AC02E02BB1900A27D0C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BD106AA62E02BB1700A27D0C /* BonBon Notes */;
+			targetProxy = BD106ABF2E02BB1900A27D0C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		BD106AC62E02BB1900A27D0C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		BD106AC72E02BB1900A27D0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		BD106AC92E02BB1900A27D0C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "BonBon-Notes-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "BonBon Notes";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportsDocumentBrowser = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.BonBon-Notes";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BD106ACA2E02BB1900A27D0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "BonBon-Notes-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "BonBon Notes";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportsDocumentBrowser = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.BonBon-Notes";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BD106ACC2E02BB1900A27D0C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.BonBon-NotesTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BonBon Notes.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BonBon Notes";
+			};
+			name = Debug;
+		};
+		BD106ACD2E02BB1900A27D0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.BonBon-NotesTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BonBon Notes.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BonBon Notes";
+			};
+			name = Release;
+		};
+		BD106ACF2E02BB1900A27D0C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.BonBon-NotesUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "BonBon Notes";
+			};
+			name = Debug;
+		};
+		BD106AD02E02BB1900A27D0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NH87B9Z9J;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.BonBon-NotesUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "BonBon Notes";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		BD106AA22E02BB1700A27D0C /* Build configuration list for PBXProject "BonBon Notes" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD106AC62E02BB1900A27D0C /* Debug */,
+				BD106AC72E02BB1900A27D0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BD106AC82E02BB1900A27D0C /* Build configuration list for PBXNativeTarget "BonBon Notes" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD106AC92E02BB1900A27D0C /* Debug */,
+				BD106ACA2E02BB1900A27D0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BD106ACB2E02BB1900A27D0C /* Build configuration list for PBXNativeTarget "BonBon NotesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD106ACC2E02BB1900A27D0C /* Debug */,
+				BD106ACD2E02BB1900A27D0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BD106ACE2E02BB1900A27D0C /* Build configuration list for PBXNativeTarget "BonBon NotesUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD106ACF2E02BB1900A27D0C /* Debug */,
+				BD106AD02E02BB1900A27D0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		BD106AD12E02BC0000A27D0C /* XCRemoteSwiftPackageReference "MasonryStack" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/lukepistrol/MasonryStack";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BD106AD22E02BC0000A27D0C /* MasonryStack */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BD106AD12E02BC0000A27D0C /* XCRemoteSwiftPackageReference "MasonryStack" */;
+			productName = MasonryStack;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = BD106A9F2E02BB1700A27D0C /* Project object */;
+}

@@ -1,0 +1,776 @@
+//
+//  NoteEditorView.swift
+//  BonBon Notes
+//
+//  Created by Zainab Adeniji on 20/06/2025.
+//
+// pen causes page to move for some reason...
+
+import SwiftUI
+import PencilKit
+
+enum ViewMode {
+    case book
+    case scroll
+}
+
+struct NoteEditorView: View {
+    @Binding var note: Note
+    @Environment(\.dismiss) var dismiss
+    @EnvironmentObject var noteManager: NoteManager
+    @State private var currentPageIndex = 0
+    @State private var pages: [PKDrawing] = []
+    @State private var canUndo = false
+    @State private var canRedo = false
+    @State private var viewMode: ViewMode = .book
+    @State private var isLandscape: Bool = false
+    @Binding var selectedTheme: String
+    
+    // Orientation Stuff
+    @State private var previousOrientation = UIDevice.current.orientation
+    @State private var currentOrientation = UIDevice.current.orientation
+    @State private var multiplier: CGFloat = 1
+    
+    // Enhanced zoom states
+    @State private var lastZoomScale: CGFloat = 1.0
+    @State private var offset: CGSize = .zero
+    @State private var lastOffset: CGSize = .zero
+    @State private var isZooming = false
+    @State private var isPanning = false
+    @State private var gestureStartLocation: CGPoint = .zero
+    
+    // Local state for title editing
+    @State private var localTitle: String = ""
+    @State private var backgroundColour: String = ""
+    
+    // Zoom
+    @State private var currentZoomScale: CGFloat = 1.0
+    @GestureState private var magnifyBy: CGFloat = 1.0
+    
+    // Constants for better zoom behavior
+    private let pageWidth: CGFloat = 595
+    private let pageHeight: CGFloat = 842
+    private let basePageSpacing: CGFloat = 20
+    
+    // Pen stuff
+    @State private var selectedColor: UIColor = .black
+    @State private var showColorPicker = false
+    @State private var isEraserActive = false
+    
+    // Zoom Stuff
+    var magnification: some Gesture {
+        MagnifyGesture()
+            .updating($magnifyBy) { value, gestureState, transaction in
+                // Calculate what the final zoom would be
+                let proposedZoom = currentZoomScale * value.magnification
+                
+                // Clamp the proposed zoom to limits
+                let clampedZoom = min(max(proposedZoom, 0.5), 2.5)
+                
+                // Calculate the appropriate magnifyBy value that respects limits
+                gestureState = clampedZoom / currentZoomScale
+            }
+            .onEnded { value in
+                // Apply the final zoom with limits
+                currentZoomScale *= value.magnification
+                currentZoomScale = min(max(currentZoomScale, 0.5), 2.5)
+            }
+    }
+    
+    var swipePage: some Gesture {
+        DragGesture(minimumDistance: 20, coordinateSpace: .local)
+            .onEnded { gesture in
+                let horizontalAmount = gesture.translation.width
+                let verticalAmount = gesture.translation.height
+                let velocity = gesture.velocity
+                
+                // Require minimum distance or velocity for swipe
+                let minimumDistance: CGFloat = 50
+                let minimumVelocity: CGFloat = 200
+                
+                let isHorizontalSwipe = abs(horizontalAmount) > abs(verticalAmount)
+                let hasMinimumDistance = abs(horizontalAmount) > minimumDistance
+                let hasMinimumVelocity = abs(velocity.width) > minimumVelocity
+                
+                if isHorizontalSwipe && (hasMinimumDistance || hasMinimumVelocity) {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        if horizontalAmount > 0 {
+                            goToPreviousPage()
+                        } else {
+                            goToNextPage()
+                        }
+                    }
+                }
+            }
+    }
+    
+    // Paper stuff
+    @State private var showPaperTexturePicker = false
+    
+    private let availablePaperTypes: [PaperType] = Array(PaperType.allCases)
+    
+    // Predefined colors for the color picker
+    private let availableColors: [UIColor] = [
+        .black, .blue, .red, .green, .orange, .purple, .brown, .systemPink,
+        .systemIndigo, .systemTeal, .systemYellow, .systemGray, .darkGray, .lightGray,
+        UIColor(red: 0.5, green: 0.0, blue: 0.5, alpha: 1.0), // Dark purple
+        UIColor(red: 0.0, green: 0.5, blue: 0.5, alpha: 1.0)  // Dark teal
+    ]
+    
+    var body: some View {
+        ZStack{
+            VStack(spacing: 0) {
+                topToolbar
+                utilityBar
+                
+                // Page navigation bar (only show in book mode)
+                if viewMode == .book {
+                    pageNavigationBar
+                }
+                
+                // Main drawing area - switch between book and scroll view
+                GeometryReader { geometry in
+                    if viewMode == .book {
+                        bookView(geometry: geometry)
+                    } else {
+                        scrollView(geometry: geometry)
+                    }
+                }
+            }
+            .background(.noteUiBackground)
+            .navigationBarHidden(true)
+            .onAppear {
+                localTitle = note.title
+                currentZoomScale = (UIScreen.main.bounds.width / pageWidth) * 0.95
+                loadPages()
+            }
+            .onTapGesture {
+                showPaperTexturePicker = false
+                showColorPicker = false
+            }
+            .onChange(of: localTitle) { oldTitle, newTitle in
+                note.title = newTitle
+                print("New Title: \(newTitle)")
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                let newOrientation = UIDevice.current.orientation
+
+                print("Current: \(newOrientation), Previous: \(previousOrientation)")
+
+                if (newOrientation.isLandscape && previousOrientation.isPortrait) {
+                    print("portrait to landscape")
+                    multiplier = pageHeight / pageWidth
+                    print("multiplier: \(multiplier)")
+                } else if (newOrientation.isPortrait && previousOrientation.isLandscape) {
+                    print("landscape to portrait")
+                    multiplier = pageWidth / pageHeight
+                    print("multiplier: \(multiplier)")
+                }
+
+                currentOrientation = newOrientation
+                previousOrientation = newOrientation
+
+                print("previous zoomScale: \(currentZoomScale)")
+                currentZoomScale *= multiplier
+                print("new zoomScale: \(currentZoomScale)")
+            }
+
+            
+            if showPaperTexturePicker {
+                paperTexturePickerGrid
+                    .onAppear() {
+                        showColorPicker = false
+                    }
+            }
+
+            if showColorPicker {
+                colorPickerGrid
+                    .onAppear() {
+                        showPaperTexturePicker = false
+                    }
+            }
+        }
+    }
+    
+    func colorFromAsset(_ prefix: String, theme: String) -> Color {
+            return Color("\(prefix)\(theme)")
+    }
+    
+    func goToPreviousPage() {
+        if currentPageIndex > 0 {
+            currentPageIndex -= 1
+        }
+    }
+
+    func goToNextPage() {
+        if currentPageIndex < pages.count - 1 {
+            currentPageIndex += 1
+        }
+    }
+    
+    // MARK: - Book View
+    private func bookView(geometry: GeometryProxy) -> some View {
+        ScrollView(pageWidth * currentZoomScale > UIScreen.main.bounds.width ? [.horizontal, .vertical]: .vertical, showsIndicators: false) {
+            LazyVStack(spacing: basePageSpacing) {
+                ZStack {
+                    ZStack{
+                        RoundedRectangle(cornerRadius: 8 * currentZoomScale * magnifyBy)
+                            .fill(.pageColour)
+                            .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+                            .frame(width: pageWidth * currentZoomScale * magnifyBy,
+                                   height: pageHeight * currentZoomScale * magnifyBy)
+                        
+                        PageTexture(
+                            paperType: note.theme.paperType,
+                            pageWidth: pageWidth,
+                            pageHeight: pageHeight,
+                            magnifyBy: magnifyBy,
+                            zoomScale: currentZoomScale
+                        )
+                    }
+                    .frame(width: pageWidth * currentZoomScale * magnifyBy,
+                           height: pageHeight * currentZoomScale * magnifyBy)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    
+                    if pages.indices.contains(currentPageIndex) {
+                        PageDrawingView(
+                            pages: $pages,
+                            currentPageIndex: $currentPageIndex,
+                            canUndo: $canUndo,
+                            canRedo: $canRedo,
+                            noteManager: noteManager,
+                            note: $note,
+                            selectedColor: $selectedColor,
+                            currentZoomScale: currentZoomScale, isEraserActive: $isEraserActive
+                        )
+                        .frame(width: pageWidth * currentZoomScale,
+                               height: pageHeight * currentZoomScale)
+                        .clipped()
+                        .scaleEffect(magnifyBy)
+                    }
+                }
+                .frame(width: pageWidth * currentZoomScale * magnifyBy,
+                       height: pageHeight * currentZoomScale * magnifyBy)
+                .gesture(magnification)
+                .gesture(swipePage)
+            }
+            .padding(20)
+        }
+        .offset(offset)
+        .clipped()
+    }
+    
+    // MARK: - Scroll View
+    private func scrollView(geometry: GeometryProxy) -> some View {
+        ScrollView(pageWidth * currentZoomScale > UIScreen.main.bounds.width ? [.horizontal, .vertical]: .vertical, showsIndicators: false) {
+            LazyVStack(spacing: basePageSpacing) {
+                ForEach(pages.indices, id: \.self) { pageIndex in
+                    ZStack {
+                        ZStack{
+                            RoundedRectangle(cornerRadius: 8 * currentZoomScale * magnifyBy)
+                                .fill(.pageColour)
+                                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+                                .frame(width: pageWidth * currentZoomScale * magnifyBy,
+                                       height: pageHeight * currentZoomScale * magnifyBy)
+                            
+                            PageTexture(
+                                paperType: note.theme.paperType,
+                                pageWidth: pageWidth,
+                                pageHeight: pageHeight,
+                                magnifyBy: magnifyBy,
+                                zoomScale: currentZoomScale
+                            )
+                        }
+                        .frame(width: pageWidth * currentZoomScale * magnifyBy,
+                               height: pageHeight * currentZoomScale * magnifyBy)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        
+                        if pages.indices.contains(currentPageIndex) {
+                            PageDrawingView(
+                                pages: $pages,
+                                currentPageIndex: $currentPageIndex,
+                                canUndo: $canUndo,
+                                canRedo: $canRedo,
+                                noteManager: noteManager,
+                                note: $note,
+                                selectedColor: $selectedColor,
+                                currentZoomScale: currentZoomScale, isEraserActive: $isEraserActive
+                            )
+                            .frame(width: pageWidth * currentZoomScale,
+                                   height: pageHeight * currentZoomScale)
+                            .clipped()
+                            .scaleEffect(magnifyBy)
+                        }
+                    }
+                    .frame(width: pageWidth * currentZoomScale * magnifyBy,
+                           height: pageHeight * currentZoomScale * magnifyBy)
+                    .gesture(magnification)
+                }
+            }
+            .padding(20)
+        }
+        .offset(offset)
+        .clipped()
+    }
+    
+    private var topToolbar: some View {
+        HStack {
+            HStack {
+                Button(action: {
+                    saveAndDismiss()
+                }) {
+                    HStack {
+                        Image(systemName: "chevron.left")
+                        Text("Back")
+                    }
+                    .foregroundColor(colorFromAsset("buttonAccent2", theme: selectedTheme))
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity)
+            
+            TextField("Note Title", text: $localTitle)
+                .font(.title)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 200)
+                .onSubmit {
+                    print(localTitle)
+                    saveNote()
+                }
+            
+            HStack {
+                Spacer(minLength: 0)
+                
+                // Add/delete pages
+                Button(action: addNewPage) {
+                    HStack {
+                        Image("addPage")
+                            .renderingMode(.template)
+                    }
+                    .foregroundColor(colorFromAsset("buttonAccent2", theme: selectedTheme))
+                }
+                
+                if viewMode == .book {
+                    Button(action: deletePage) {
+                        HStack {
+                            Image("deletePage")
+                                .renderingMode(.template)
+                        }
+                        .foregroundColor(pages.count > 1 ? .red : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    .disabled(pages.count <= 1)
+                }
+                
+                Rectangle()
+                    .frame(
+                        width: 0.5,
+                        height: 20
+                    )
+                
+                // View mode toggle
+                HStack(spacing: 12) {
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            viewMode = .book
+                        }
+                    }) {
+                        Image(systemName: "book.closed")
+                            .font(.title3)
+                            .foregroundColor(viewMode == .book ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            viewMode = .scroll
+                        }
+                    }) {
+                        Image(systemName: "scroll")
+                            .font(.title3)
+                            .foregroundColor(viewMode == .scroll ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                }
+                .padding(.trailing, 8)
+                
+                // Zoom level indicator
+                Text("\(Int(currentZoomScale * magnifyBy * 100))%")
+                    .font(.callout)
+                    .foregroundColor(colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    .frame(minWidth: 40)
+                
+                // Undo/Redo buttons
+                HStack(spacing: 12) {
+                    Button(action: undoAction) {
+                        Image(systemName: "arrow.uturn.backward")
+                            .font(.title2)
+                            .foregroundColor(canUndo ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    .disabled(!canUndo)
+                    
+                    Button(action: redoAction) {
+                        Image(systemName: "arrow.uturn.forward")
+                            .font(.title2)
+                            .foregroundColor(canRedo ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    .disabled(!canRedo)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .zIndex(1)
+        .padding()
+        .background(colorFromAsset("accent", theme: selectedTheme))
+        .shadow(color: .black.opacity(0.1), radius: 1, x: 0, y: 1)
+    }
+    
+    private var utilityBar: some View {
+        HStack(spacing: 20) {
+            // Pen types section
+            HStack(spacing: 15) {
+                Button(action: {
+                    // Set to pen mode
+                    isEraserActive = false
+                }) {
+                    Image(systemName: "pencil")
+                        .foregroundColor(isEraserActive ? .primary : .blue)
+                        .font(.title2)
+                }
+                
+                Button(action: {
+                    // Toggle eraser
+                    isEraserActive = true
+                    let impactFeedback = UIImpactFeedbackGenerator(style: .light)
+                    impactFeedback.impactOccurred()
+                }) {
+                    Image(systemName: "eraser")
+                        .foregroundColor(isEraserActive ? .blue : .primary)
+                        .font(.title2)
+                }
+                
+                Button(action: {
+                    // TODO: Implement highlighter selection
+                    isEraserActive = false
+                }) {
+                    Image(systemName: "highlighter")
+                        .foregroundColor(.primary)
+                        .font(.title2)
+                }
+            }
+            
+            Spacer()
+            
+            // Color selector section & paper changer
+            HStack {
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showPaperTexturePicker.toggle()
+                    }
+                }) {
+                    HStack(spacing: 8) {
+                        Image("paper_\(note.theme.paperType.rawValue)")
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 24, height: 24)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .stroke(Color(.systemGray3), lineWidth: 1)
+                            )
+                        
+                        Text("Paper")
+                            .font(.subheadline)
+                            .foregroundColor(.primary)
+                        
+                        Image(systemName: showPaperTexturePicker ? "chevron.up" : "chevron.down")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color(.systemBackground))
+                    .cornerRadius(8)
+                }
+                
+                Button(action: {
+                    // Only show color picker if not in eraser mode
+                    if !isEraserActive {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showColorPicker.toggle()
+                        }
+                    }
+                }) {
+                    HStack(spacing: 8) {
+                        // Current color indicator
+                        Circle()
+                            .fill(isEraserActive ? Color.gray : Color(selectedColor))
+                            .frame(width: 24, height: 24)
+                            .overlay(
+                                Circle()
+                                    .stroke(Color(.systemGray3), lineWidth: 1)
+                            )
+                        
+                        Text("Color")
+                            .font(.subheadline)
+                            .foregroundColor(isEraserActive ? .secondary : .primary)
+                        
+                        Image(systemName: showColorPicker ? "chevron.up" : "chevron.down")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color(.systemBackground))
+                    .cornerRadius(8)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color(.systemGray4), lineWidth: 1)
+                    )
+                    .opacity(isEraserActive ? 0.6 : 1.0)
+                }
+                .disabled(isEraserActive)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 12)
+        .background(.noteUiBackground)
+        .shadow(color: .black.opacity(0.1), radius: 1, x: 0, y: 2)
+        .zIndex(1)
+    }
+    
+    private var colorPickerGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 20) {
+            ForEach(Array(availableColors.enumerated()), id: \.offset) { index, color in
+                Button(action: {
+                    selectedColor = color
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showColorPicker = false
+                    }
+                }) {
+                    Circle()
+                        .fill(Color(color))
+                        .frame(width: 28, height: 28)
+                        .overlay(
+                            Circle()
+                                .stroke(
+                                    selectedColor == color ? .blue : .clear,
+                                    lineWidth: selectedColor == color ? 5 : 3
+                                )
+                        )
+                        .scaleEffect(selectedColor == color ? 1.1 : 1.0)
+                        .animation(.easeInOut(duration: 0.15), value: selectedColor == color)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
+        .frame(width: (UIScreen.main.bounds.width) * 0.5, height: 300)
+        .padding(12)
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+        .padding(.horizontal)
+        .offset(y: -8)
+    }
+    
+    private var pageNavigationBar: some View {
+        HStack {
+            // Previous page
+            Button(action: previousPage) {
+                Image(systemName: "chevron.left")
+                    .font(.title2)
+                    .foregroundColor(currentPageIndex > 0 ? .blue : .gray)
+            }
+            .disabled(currentPageIndex <= 0)
+            
+            Spacer()
+            
+            // Page indicator
+            Text("Page \(currentPageIndex + 1) of \(pages.count)")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+            
+            Spacer()
+            
+            // Next page
+            Button(action: nextPage) {
+                Image(systemName: "chevron.right")
+                    .font(.title2)
+                    .foregroundColor(currentPageIndex < pages.count - 1 ? .blue : .gray)
+            }
+            .disabled(currentPageIndex >= pages.count - 1)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(Color(.clear))
+    }
+    
+    private var paperTexturePickerGrid: some View {
+        let columns = [
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8)
+        ]
+        
+        return VStack {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(availablePaperTypes, id: \.self) { paperType in
+                    paperTextureButton(for: paperType)
+                }
+            }
+        }
+        .padding(16)
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+        .frame(maxWidth: 300) // Limit the width
+        .transition(.asymmetric(
+            insertion: .opacity.combined(with: .move(edge: .top)),
+            removal: .opacity.combined(with: .move(edge: .top))
+        ))
+    }
+    
+    private func paperTextureButton(for paperType: PaperType) -> some View {
+        Button(action: {
+            note.theme.paperType = paperType
+            saveNote() // Save the change immediately
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showPaperTexturePicker = false
+            }
+        }) {
+            VStack(spacing: 6) {
+                // Paper texture preview image
+                Image("paper_\(paperType.rawValue)")
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 50, height: 50)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(
+                                note.theme.paperType == paperType ? Color.blue : Color(.systemGray4),
+                                lineWidth: note.theme.paperType == paperType ? 2 : 1
+                            )
+                    )
+                    .scaleEffect(note.theme.paperType == paperType ? 1.05 : 1.0)
+                    .animation(.easeInOut(duration: 0.15), value: note.theme.paperType == paperType)
+                
+                // Paper type name
+                Text(paperType.displayName)
+                    .font(.caption)
+                    .foregroundColor(.primary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+    
+    // MARK: - Actions
+    
+    private func loadPages() {
+        if let drawingData = note.drawingData {
+            do {
+                if let pagesData = try? JSONDecoder().decode([Data].self, from: drawingData) {
+                    pages = pagesData.compactMap { pageData in
+                        try? PKDrawing(data: pageData)
+                    }
+                } else {
+                    let drawing = try PKDrawing(data: drawingData)
+                    pages = [drawing]
+                }
+            } catch {
+                print("Failed to load drawing: \(error)")
+                pages = [PKDrawing()]
+            }
+        } else {
+            pages = [PKDrawing()]
+        }
+        
+        if pages.isEmpty {
+            pages = [PKDrawing()]
+        }
+    }
+    
+    private func saveNote() {
+        note.modifiedDate = Date()
+        note.title = localTitle
+        print("Note title is being changed to \(localTitle)")
+        print("Note saved before being updated: \(note.title)")
+        noteManager.updateNote(note)
+        print("Note saved: \(note.title)")
+    }
+    
+    private func savePages() {
+        print("Save pages triggered")
+        do {
+            let pagesData = pages.map { $0.dataRepresentation() }
+            let encodedData = try JSONEncoder().encode(pagesData)
+            note.drawingData = encodedData
+            saveNote()
+        } catch {
+            print("Failed to save pages: \(error)")
+        }
+    }
+    
+    private func addNewPage() {
+        pages.append(PKDrawing())
+        if viewMode == .book {
+            currentPageIndex = pages.count - 1
+        }
+        savePages()
+    }
+    
+    private func deletePage() {
+        guard pages.count > 1 && viewMode == .book else { return }
+        pages.remove(at: currentPageIndex)
+        if currentPageIndex >= pages.count {
+            currentPageIndex = pages.count - 1
+        }
+        savePages()
+    }
+    
+    private func previousPage() {
+        guard currentPageIndex > 0 else { return }
+        currentPageIndex -= 1
+    }
+    
+    private func nextPage() {
+        guard currentPageIndex < pages.count - 1 else { return }
+        currentPageIndex += 1
+    }
+    
+    private func undoAction() {
+        // Will be handled by the drawing views
+    }
+    
+    private func redoAction() {
+        // Will be handled by the drawing views
+    }
+    
+    private func saveAndDismiss() {
+        saveNote()
+        dismiss()
+    }
+}
+
+#Preview {
+    struct PreviewWrapper: View {
+        @State private var mockNote = Note(
+            title: "Sample Note",
+            content: "Some sample content for testing",
+            createdDate: Date(),
+            modifiedDate: Date(),
+            isStarred: false,
+            isArchived: false,
+            theme: NoteTheme(
+                backgroundColour: "#FFFFFF",
+                paperType: .smallSquared
+            )
+        )
+        @State private var selectedTheme = "Default"
+        
+        var body: some View {
+            NoteEditorView(note: $mockNote, selectedTheme: $selectedTheme)
+                .environmentObject(NoteManager())
+        }
+    }
+    
+    return PreviewWrapper()
+}

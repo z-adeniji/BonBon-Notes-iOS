@@ -1,0 +1,15 @@
+{
+  "originHash" : "4c114005141d98892898e1c41db77019f2844c1932ce1968caf29460523e0655",
+  "pins" : [
+    {
+      "identity" : "masonrystack",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/lukepistrol/MasonryStack",
+      "state" : {
+        "revision" : "d0901713a72febe9bee7b8db5af6fb5d63362ab8",
+        "version" : "0.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}
