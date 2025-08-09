@@ -120,8 +120,6 @@ class LocalHTTPServer {
         let path = components[1] == "/" ? "/index.html" : components[1]
         let filePath = buildPath + path
         
-        print("📁 Serving: \(path) -> \(filePath)")
-        
         if FileManager.default.fileExists(atPath: filePath) {
             do {
                 let fileData = try Data(contentsOf: URL(fileURLWithPath: filePath))
@@ -189,6 +187,12 @@ struct WorkspaceEditorView: View {
     @State private var httpServer: LocalHTTPServer?
     @State private var selectedNoteID: UUID?
     @State private var showingNoteEditorFromWorkspace = false
+    @State private var isMenuOpen: Bool = false
+    
+    @State private var selectedFont: String = "sans"
+    
+    // Ui stuff
+    @State private var isFullWidth: Bool = false
     
     private var selectedNoteBinding: Binding<Note>? {
         guard let noteID = selectedNoteID,
@@ -198,12 +202,18 @@ struct WorkspaceEditorView: View {
         return $noteManager.notes[index]
     }
     
+    func colorFromAsset(_ prefix: String, theme: String) -> Color {
+        if theme == "Default" {
+            return Color.gray
+        } else {
+            return Color("\(prefix)\(theme)")
+        }
+    }
+    
     var body: some View {
         VStack(spacing: 0) {
-            // Top toolbar (SwiftUI)
             topToolbar
             
-            // WebView container
             WebViewContainer(
                 workspace: $workspace,
                 webView: $webView,
@@ -214,11 +224,107 @@ struct WorkspaceEditorView: View {
                 workspaceManager: workspaceManager,
                 noteManager: noteManager,
             )
+            .inspector(isPresented: $isMenuOpen, content: {
+                ZStack {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Text("Settings")
+                                .font(.title)
+                                .padding(20)
+                        }
+                        
+                        // fonts
+                        HStack{
+                            ForEach(fonts.allCases, id: \.rawValue) { item in
+                                Button(action: {
+                                    webView?.evaluateJavaScript("typeof window.loadFont") { result, error in
+                                        if result != nil {
+                                            let response = [
+                                                "action": "fontLoaded",
+                                                "font": item.rawValue
+                                            ] as [String: Any]
+                                            
+                                            do {
+                                                let jsonData = try JSONSerialization.data(withJSONObject: response)
+                                                if let jsonString = String(data: jsonData, encoding: .utf8) {
+                                                    let script = "window.loadFont && window.loadFont(\(jsonString));"
+                                                    
+                                                    self.webView?.evaluateJavaScript(script) { result, error in
+                                                        if let error = error {
+                                                            print("❌ Error sending font to JavaScript: \(error)")
+                                                        } else {
+                                                            print("✅ Font sent to JavaScript successfully")
+                                                        }
+                                                    }
+                                                }
+                                            } catch {
+                                                print("❌ Error serializing font to JSON: \(error)")
+                                            }
+                                        }
+                                    }
+                                }) {
+                                    VStack {
+                                        Text("Ag")
+                                            .font(.system(size: 50))
+                                            .padding(.bottom, 10)
+                                        Text("\(item.rawValue)")
+                                    }
+                                    .tint(.primary)
+                                    .padding(15)
+                                    .background(Color(.systemBackground))
+                                }
+                                .clipShape(.rect(cornerRadius: 15))
+                            }
+                            .padding(.bottom, 10)
+
+                        }
+                        
+                        Toggle(isOn: $isFullWidth) {
+                            Text("Full Width")
+                                .foregroundStyle(.primary)
+                                .padding(10)
+                        }
+                        .tint(colorFromAsset("accent", theme: selectedTheme))
+                        .padding(.horizontal, 20)
+                        .background(Color(.systemBackground))
+                        .clipShape(.rect(cornerRadius: 15))
+                        .onChange(of: isFullWidth) { oldValue, newValue in
+                            sendPageWidthToJavaScript(value: newValue)
+                        }
+                        
+                        Button(action: {
+                            // Export as PDF action
+                        }) {
+                            HStack {
+                                Image(systemName: "doc.fill")
+                                Text("Export as PDF")
+                                Spacer() // This pushes content to the left
+                            }
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .foregroundColor(.primary)
+                            .background(Color(.systemBackground))
+                            .clipShape(.rect(cornerRadius: 15))
+                        }
+                        .padding(.vertical, 10)
+                        
+                        Spacer()
+                    }
+
+                    .padding(.horizontal, 10)
+                }
+                .background(colorFromAsset("theme", theme: selectedTheme))
+            })
+
         }
-        .navigationBarHidden(true)
+        .keyboardType(.alphabet)
         .overlay(
             FloatingIsland()
         )
+        .onAppear {
+            isFullWidth = workspace.isPageFullscreen
+        }
         .onDisappear {
             cleanupServer()
         }
@@ -247,31 +353,17 @@ struct WorkspaceEditorView: View {
         }
     }
     
-    private func reloadWebView() {
-        guard let webView = webView else { return }
-        
-        webView.reload()
-    }
-    
-    func colorFromAsset(_ prefix: String, theme: String) -> Color {
-        if theme == "Default" {
-            return Color.gray
-        } else {
-            return Color("\(prefix)\(theme)")
-        }
-    }
-    
     private var topToolbar: some View {
         HStack {
-            // Back button
             Button(action: {
                 saveAndDismiss()
             }) {
                 HStack {
                     Image(systemName: "chevron.left")
-                    Text("Back")
+                    Text("Home")
                 }
-                .foregroundColor(.primary)
+                .buttonStyle(PlainButtonStyle())
+                .tint(.primary)
                 .font(.system(size: 20))
                 .padding([.leading], 20)
             }
@@ -279,17 +371,32 @@ struct WorkspaceEditorView: View {
             Spacer()
             
             Button(action: {
-                // Menu Action
+                
+            }) {
+                Image(systemName: workspace.isStarred ? "star.fill" : "star")
+                    .foregroundColor(workspace.isStarred ? .yellow : .gray)
+                    .font(.system(size: 16))
+            }
+            .buttonStyle(PlainButtonStyle())
+            
+            Button(action: {
+                isMenuOpen.toggle()
             }) {
                 Image(systemName: "line.3.horizontal")
             }
-            .foregroundColor(.primary)
+            .foregroundStyle(.primary)
             .buttonStyle(PlainButtonStyle())
             .padding([.leading, .trailing], 20)
         }
         .padding()
         .background(colorFromAsset("accent", theme: selectedTheme))
         .shadow(color: .black.opacity(0.1), radius: 1, x: 0, y: 1)
+    }
+    
+    private func reloadWebView() {
+        guard let webView = webView else { return }
+        
+        webView.reload()
     }
     
     private func saveWorkspace() {
@@ -321,6 +428,35 @@ struct WorkspaceEditorView: View {
         webView = nil
         
         print("✅ HTTP server cleanup completed")
+    }
+    
+    private func sendPageWidthToJavaScript(value: Bool) {
+        print("value: \(value)")
+        webView?.evaluateJavaScript("typeof window.changePageWidth") { result, error in
+            if result != nil {
+                let response = [
+                    "action": "changePageWidth",
+                    "fullscreen": value
+                ] as [String: Any]
+                
+                do {
+                    let jsonData = try JSONSerialization.data(withJSONObject: response)
+                    if let jsonString = String(data: jsonData, encoding: .utf8) {
+                        let script = "window.changePageWidth && window.changePageWidth(\(jsonString));"
+                        
+                        self.webView?.evaluateJavaScript(script) { result, error in
+                            if let error = error {
+                                print("❌ Error sending pageWidthStatus to JavaScript: \(error)")
+                            } else {
+                                print("✅ pageWidthStatus sent to JavaScript successfully")
+                            }
+                        }
+                    }
+                } catch {
+                    print("❌ Error serializing pageWidthStatus to JSON: \(error)")
+                }
+            }
+        }
     }
 }
 
@@ -539,6 +675,7 @@ struct WebViewContainer: UIViewRepresentable {
                     }
                 case "save":
                     if let workspaceData = messageBody["workspace"] as? [String: Any] {
+                        print("saving stuff: \(workspaceData)")
                         updateWorkspaceFromJavaScript(workspaceData)
                     }
                 case "loadNotes":
@@ -553,10 +690,6 @@ struct WebViewContainer: UIViewRepresentable {
                 default:
                     break
             }
-        }
-        
-        private func openNote() {
-            
         }
         
         private func handleLoadNotes() {
@@ -616,6 +749,17 @@ struct WebViewContainer: UIViewRepresentable {
                     self.parent.workspace.title = title
                 }
                 
+                // Update font
+                if let font = data["font"] as? String {
+                    self.parent.workspace.font = font
+                }
+                
+                if let isPageFullscreen = data["isPageFullscreen"] as? Bool {
+                    self.parent.workspace.isPageFullscreen = isPageFullscreen
+                    print("javascript value: \(isPageFullscreen)")
+                    print("workspace value: \(self.parent.workspace.isPageFullscreen)")
+                }
+                
                 // Handle content blocks update
                 if let contentBlocksData = data["contentBlocks"] as? [[String: Any]] {
                     self.updateContentBlocks(from: contentBlocksData)
@@ -634,7 +778,7 @@ struct WebViewContainer: UIViewRepresentable {
                 
                 // Save to WorkspaceManager
                 self.parent.workspaceManager.updateWorkspace(self.parent.workspace)
-                print("✅ Workspace updated: \(self.parent.workspace.title), \(self.parent.workspace.contentBlocks.count) blocks")
+                print("✅ Workspace updated: \(self.parent.workspace)")
             }
         }
 
@@ -819,8 +963,7 @@ struct WebViewContainer: UIViewRepresentable {
             title: "Sample Workspace",
             contentBlocks: []
         )
-        @State private var selectedTheme = "Red"
-        @State private var idk = false
+        @State private var selectedTheme = "Rose"
         
         var body: some View {
             WorkspaceEditorView(workspace: $mockWorkspace, selectedTheme: $selectedTheme)

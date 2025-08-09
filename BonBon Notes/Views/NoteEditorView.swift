@@ -7,7 +7,8 @@
 // pen causes page to move for some reason...
 
 import SwiftUI
-import PencilKit
+@preconcurrency import PencilKit
+import PDFKit
 
 enum ViewMode {
     case book
@@ -57,6 +58,11 @@ struct NoteEditorView: View {
     @State private var showColorPicker = false
     @State private var isEraserActive = false
     
+    // Paper stuff
+    @State private var showPaperTexturePicker = false
+    
+    private let availablePaperTypes: [PaperType] = Array(PaperType.allCases)
+    
     // Zoom Stuff
     var magnification: some Gesture {
         MagnifyGesture()
@@ -103,11 +109,6 @@ struct NoteEditorView: View {
                 }
             }
     }
-    
-    // Paper stuff
-    @State private var showPaperTexturePicker = false
-    
-    private let availablePaperTypes: [PaperType] = Array(PaperType.allCases)
     
     // Predefined colors for the color picker
     private let availableColors: [UIColor] = [
@@ -192,8 +193,266 @@ struct NoteEditorView: View {
         }
     }
     
+    private var topToolbar: some View {
+        HStack {
+            HStack {
+                Button(action: {
+                    saveAndDismiss()
+                }) {
+                    HStack {
+                        Image(systemName: "chevron.left")
+                        Text("Back")
+                    }
+                    .foregroundStyle(colorFromAsset("buttonAccent2", theme: selectedTheme))
+                }
+                
+                exportToPDFButton
+                
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity)
+            
+            TextField("Note Title", text: $localTitle)
+                .font(.title)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 200)
+                .onSubmit {
+                    print(localTitle)
+                    saveNote()
+                }
+            
+            HStack {
+                Spacer(minLength: 0)
+                
+                // Add/delete pages
+                Button(action: addNewPage) {
+                    HStack {
+                        Image("addPage")
+                            .renderingMode(.template)
+                    }
+                    .foregroundStyle(colorFromAsset("buttonAccent2", theme: selectedTheme))
+                }
+                
+                if viewMode == .book {
+                    Button(action: deletePage) {
+                        HStack {
+                            Image("deletePage")
+                                .renderingMode(.template)
+                        }
+                        .foregroundStyle(pages.count > 1 ? .red : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    .disabled(pages.count <= 1)
+                }
+                
+                Rectangle()
+                    .frame(
+                        width: 0.5,
+                        height: 20
+                    )
+                
+                // View mode toggle
+                HStack(spacing: 12) {
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            viewMode = .book
+                        }
+                    }) {
+                        Image(systemName: "book.closed")
+                            .font(.title3)
+                            .foregroundStyle(viewMode == .book ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            viewMode = .scroll
+                        }
+                    }) {
+                        Image(systemName: "scroll")
+                            .font(.title3)
+                            .foregroundStyle(viewMode == .scroll ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                }
+                .padding(.trailing, 8)
+                
+                // Zoom level indicator
+                Text("\(Int(currentZoomScale * magnifyBy * 100))%")
+                    .font(.callout)
+                    .foregroundStyle(colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    .frame(minWidth: 40)
+                
+                // Undo/Redo buttons
+                HStack(spacing: 12) {
+                    Button(action: undoAction) {
+                        Image(systemName: "arrow.uturn.backward")
+                            .font(.title2)
+                            .foregroundStyle(canUndo ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    .disabled(!canUndo)
+                    
+                    Button(action: redoAction) {
+                        Image(systemName: "arrow.uturn.forward")
+                            .font(.title2)
+                            .foregroundStyle(canRedo ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
+                    }
+                    .disabled(!canRedo)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .zIndex(1)
+        .padding()
+        .background(colorFromAsset("accent", theme: selectedTheme))
+        .shadow(color: .black.opacity(0.1), radius: 1, x: 0, y: 1)
+    }
+    
+    private var utilityBar: some View {
+        HStack(spacing: 20) {
+            // Pen types section
+            HStack(spacing: 15) {
+                Button(action: {
+                    // Set to pen mode
+                    isEraserActive = false
+                }) {
+                    Image(systemName: "pencil")
+                        .tint(isEraserActive ? .primary : Color(.blue))
+                        .font(.title2)
+                }
+                
+                Button(action: {
+                    // Toggle eraser
+                    isEraserActive = true
+                    let impactFeedback = UIImpactFeedbackGenerator(style: .light)
+                    impactFeedback.impactOccurred()
+                }) {
+                    Image(systemName: "eraser")
+                        .foregroundStyle(isEraserActive ? .blue : .primary)
+                        .font(.title2)
+                }
+                
+                Button(action: {
+                    // TODO: Implement highlighter selection
+                    isEraserActive = false
+                }) {
+                    Image(systemName: "highlighter")
+                        .foregroundStyle(.primary)
+                        .font(.title2)
+                }
+            }
+            
+            Spacer()
+            
+            // Color selector section & paper changer
+            HStack {
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showPaperTexturePicker.toggle()
+                    }
+                }) {
+                    HStack(spacing: 8) {
+                        Image("paper_\(note.theme.paperType.rawValue)")
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 24, height: 24)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .stroke(Color(.systemGray3), lineWidth: 1)
+                            )
+                        
+                        Text("Paper")
+                            .font(.subheadline)
+                            .foregroundStyle(.primary)
+                        
+                        Image(systemName: showPaperTexturePicker ? "chevron.up" : "chevron.down")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color(.systemBackground))
+                    .cornerRadius(8)
+                }
+                
+                Button(action: {
+                    // Only show color picker if not in eraser mode
+                    if !isEraserActive {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showColorPicker.toggle()
+                        }
+                    }
+                }) {
+                    HStack(spacing: 8) {
+                        // Current color indicator
+                        Circle()
+                            .fill(isEraserActive ? Color.gray : Color(selectedColor))
+                            .frame(width: 24, height: 24)
+                            .overlay(
+                                Circle()
+                                    .stroke(Color(.systemGray3), lineWidth: 1)
+                            )
+                        
+                        Text("Color")
+                            .font(.subheadline)
+                            .foregroundStyle(isEraserActive ? .secondary : .primary)
+                        
+                        Image(systemName: showColorPicker ? "chevron.up" : "chevron.down")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color(.systemBackground))
+                    .cornerRadius(8)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color(.systemGray4), lineWidth: 1)
+                    )
+                    .opacity(isEraserActive ? 0.6 : 1.0)
+                }
+                .disabled(isEraserActive)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 12)
+        .background(.noteUiBackground)
+        .shadow(color: .black.opacity(0.1), radius: 1, x: 0, y: 2)
+        .zIndex(1)
+    }
+    
+    private var pageNavigationBar: some View {
+        HStack {
+            // Previous page
+            Button(action: previousPage) {
+                Image(systemName: "chevron.left")
+                    .font(.title2)
+                    .foregroundStyle(currentPageIndex > 0 ? .blue : .gray)
+            }
+            .disabled(currentPageIndex <= 0)
+            
+            Spacer()
+            
+            // Page indicator
+            Text("Page \(currentPageIndex + 1) of \(pages.count)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            
+            Spacer()
+            
+            // Next page
+            Button(action: nextPage) {
+                Image(systemName: "chevron.right")
+                    .font(.title2)
+                    .foregroundStyle(currentPageIndex < pages.count - 1 ? .blue : .gray)
+            }
+            .disabled(currentPageIndex >= pages.count - 1)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(Color(.clear))
+    }
+    
     func colorFromAsset(_ prefix: String, theme: String) -> Color {
-            return Color("\(prefix)\(theme)")
+        return Color("\(prefix)\(theme)")
     }
     
     func goToPreviousPage() {
@@ -313,229 +572,6 @@ struct NoteEditorView: View {
         .clipped()
     }
     
-    private var topToolbar: some View {
-        HStack {
-            HStack {
-                Button(action: {
-                    saveAndDismiss()
-                }) {
-                    HStack {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
-                    }
-                    .foregroundColor(colorFromAsset("buttonAccent2", theme: selectedTheme))
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity)
-            
-            TextField("Note Title", text: $localTitle)
-                .font(.title)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 200)
-                .onSubmit {
-                    print(localTitle)
-                    saveNote()
-                }
-            
-            HStack {
-                Spacer(minLength: 0)
-                
-                // Add/delete pages
-                Button(action: addNewPage) {
-                    HStack {
-                        Image("addPage")
-                            .renderingMode(.template)
-                    }
-                    .foregroundColor(colorFromAsset("buttonAccent2", theme: selectedTheme))
-                }
-                
-                if viewMode == .book {
-                    Button(action: deletePage) {
-                        HStack {
-                            Image("deletePage")
-                                .renderingMode(.template)
-                        }
-                        .foregroundColor(pages.count > 1 ? .red : colorFromAsset("buttonAccent2", theme: selectedTheme))
-                    }
-                    .disabled(pages.count <= 1)
-                }
-                
-                Rectangle()
-                    .frame(
-                        width: 0.5,
-                        height: 20
-                    )
-                
-                // View mode toggle
-                HStack(spacing: 12) {
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            viewMode = .book
-                        }
-                    }) {
-                        Image(systemName: "book.closed")
-                            .font(.title3)
-                            .foregroundColor(viewMode == .book ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
-                    }
-                    
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            viewMode = .scroll
-                        }
-                    }) {
-                        Image(systemName: "scroll")
-                            .font(.title3)
-                            .foregroundColor(viewMode == .scroll ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
-                    }
-                }
-                .padding(.trailing, 8)
-                
-                // Zoom level indicator
-                Text("\(Int(currentZoomScale * magnifyBy * 100))%")
-                    .font(.callout)
-                    .foregroundColor(colorFromAsset("buttonAccent2", theme: selectedTheme))
-                    .frame(minWidth: 40)
-                
-                // Undo/Redo buttons
-                HStack(spacing: 12) {
-                    Button(action: undoAction) {
-                        Image(systemName: "arrow.uturn.backward")
-                            .font(.title2)
-                            .foregroundColor(canUndo ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
-                    }
-                    .disabled(!canUndo)
-                    
-                    Button(action: redoAction) {
-                        Image(systemName: "arrow.uturn.forward")
-                            .font(.title2)
-                            .foregroundColor(canRedo ? .blue : colorFromAsset("buttonAccent2", theme: selectedTheme))
-                    }
-                    .disabled(!canRedo)
-                }
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .zIndex(1)
-        .padding()
-        .background(colorFromAsset("accent", theme: selectedTheme))
-        .shadow(color: .black.opacity(0.1), radius: 1, x: 0, y: 1)
-    }
-    
-    private var utilityBar: some View {
-        HStack(spacing: 20) {
-            // Pen types section
-            HStack(spacing: 15) {
-                Button(action: {
-                    // Set to pen mode
-                    isEraserActive = false
-                }) {
-                    Image(systemName: "pencil")
-                        .foregroundColor(isEraserActive ? .primary : .blue)
-                        .font(.title2)
-                }
-                
-                Button(action: {
-                    // Toggle eraser
-                    isEraserActive = true
-                    let impactFeedback = UIImpactFeedbackGenerator(style: .light)
-                    impactFeedback.impactOccurred()
-                }) {
-                    Image(systemName: "eraser")
-                        .foregroundColor(isEraserActive ? .blue : .primary)
-                        .font(.title2)
-                }
-                
-                Button(action: {
-                    // TODO: Implement highlighter selection
-                    isEraserActive = false
-                }) {
-                    Image(systemName: "highlighter")
-                        .foregroundColor(.primary)
-                        .font(.title2)
-                }
-            }
-            
-            Spacer()
-            
-            // Color selector section & paper changer
-            HStack {
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        showPaperTexturePicker.toggle()
-                    }
-                }) {
-                    HStack(spacing: 8) {
-                        Image("paper_\(note.theme.paperType.rawValue)")
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: 24, height: 24)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .stroke(Color(.systemGray3), lineWidth: 1)
-                            )
-                        
-                        Text("Paper")
-                            .font(.subheadline)
-                            .foregroundColor(.primary)
-                        
-                        Image(systemName: showPaperTexturePicker ? "chevron.up" : "chevron.down")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color(.systemBackground))
-                    .cornerRadius(8)
-                }
-                
-                Button(action: {
-                    // Only show color picker if not in eraser mode
-                    if !isEraserActive {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            showColorPicker.toggle()
-                        }
-                    }
-                }) {
-                    HStack(spacing: 8) {
-                        // Current color indicator
-                        Circle()
-                            .fill(isEraserActive ? Color.gray : Color(selectedColor))
-                            .frame(width: 24, height: 24)
-                            .overlay(
-                                Circle()
-                                    .stroke(Color(.systemGray3), lineWidth: 1)
-                            )
-                        
-                        Text("Color")
-                            .font(.subheadline)
-                            .foregroundColor(isEraserActive ? .secondary : .primary)
-                        
-                        Image(systemName: showColorPicker ? "chevron.up" : "chevron.down")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color(.systemBackground))
-                    .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color(.systemGray4), lineWidth: 1)
-                    )
-                    .opacity(isEraserActive ? 0.6 : 1.0)
-                }
-                .disabled(isEraserActive)
-            }
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 12)
-        .background(.noteUiBackground)
-        .shadow(color: .black.opacity(0.1), radius: 1, x: 0, y: 2)
-        .zIndex(1)
-    }
-    
     private var colorPickerGrid: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 20) {
             ForEach(Array(availableColors.enumerated()), id: \.offset) { index, color in
@@ -568,38 +604,6 @@ struct NoteEditorView: View {
         .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         .padding(.horizontal)
         .offset(y: -8)
-    }
-    
-    private var pageNavigationBar: some View {
-        HStack {
-            // Previous page
-            Button(action: previousPage) {
-                Image(systemName: "chevron.left")
-                    .font(.title2)
-                    .foregroundColor(currentPageIndex > 0 ? .blue : .gray)
-            }
-            .disabled(currentPageIndex <= 0)
-            
-            Spacer()
-            
-            // Page indicator
-            Text("Page \(currentPageIndex + 1) of \(pages.count)")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-            
-            Spacer()
-            
-            // Next page
-            Button(action: nextPage) {
-                Image(systemName: "chevron.right")
-                    .font(.title2)
-                    .foregroundColor(currentPageIndex < pages.count - 1 ? .blue : .gray)
-            }
-            .disabled(currentPageIndex >= pages.count - 1)
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(Color(.clear))
     }
     
     private var paperTexturePickerGrid: some View {
@@ -655,7 +659,7 @@ struct NoteEditorView: View {
                 // Paper type name
                 Text(paperType.displayName)
                     .font(.caption)
-                    .foregroundColor(.primary)
+                    .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
             }
         }
@@ -747,6 +751,324 @@ struct NoteEditorView: View {
     private func saveAndDismiss() {
         saveNote()
         dismiss()
+    }
+}
+
+// MARK: - PDF Export Extension
+extension NoteEditorView {
+    
+    // Add this button to your topToolbar HStack (after the zoom indicator)
+    private var exportToPDFButton: some View {
+        Button(action: {
+            Task {
+                await exportToPDF()
+            }
+        }) {
+            Image(systemName: "square.and.arrow.up")
+                .font(.title2)
+                .foregroundStyle(colorFromAsset("buttonAccent2", theme: selectedTheme))
+        }
+    }
+    
+    @MainActor
+    private func exportToPDF() async {
+        do {
+            // Capture note data on main actor before going to background
+            let noteTitle = note.title
+            let paperType = note.theme.paperType
+            let pagesCopy = pages // This should be safe as it's a local @State
+            
+            let pdfData = await createPDFData(
+                title: noteTitle,
+                paperType: paperType,
+                pages: pagesCopy
+            )
+            
+            // Create temporary file
+            let tempURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(noteTitle).pdf")
+            
+            try pdfData.write(to: tempURL)
+            print("PDF created at: \(tempURL)")
+            
+            // Present share sheet
+            await presentShareSheet(with: tempURL)
+            
+        } catch {
+            print("PDF Export Error: \(error)")
+        }
+    }
+    
+    @MainActor
+    private func presentShareSheet(with url: URL) async {
+        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let window = windowScene.windows.first else {
+            print("Could not find window")
+            return
+        }
+        
+        let activityVC = UIActivityViewController(
+            activityItems: [url],
+            applicationActivities: nil
+        )
+        
+        // Configure for iPad
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            activityVC.modalPresentationStyle = .popover
+            if let popover = activityVC.popoverPresentationController {
+                popover.sourceView = window
+                popover.sourceRect = CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 0, height: 0)
+                popover.permittedArrowDirections = []
+            }
+        }
+        
+        // Find the topmost view controller
+        var topController = window.rootViewController
+        while let presentedController = topController?.presentedViewController {
+            topController = presentedController
+        }
+        
+        topController?.present(activityVC, animated: true) {
+            print("Share sheet presented")
+        }
+    }
+    
+    private func createPDFData(title: String, paperType: PaperType, pages: [PKDrawing]) async -> Data {
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let pdfData = self.generatePDFData(title: title, paperType: paperType, pages: pages)
+                continuation.resume(returning: pdfData)
+            }
+        }
+    }
+    
+    private func generatePDFData(title: String, paperType: PaperType, pages: [PKDrawing]) -> Data {
+        let pdfMetaData = [
+            kCGPDFContextCreator: "BonBon Notes",
+            kCGPDFContextTitle: title,
+            kCGPDFContextSubject: "Exported Note",
+            kCGPDFContextAuthor: "BonBon Notes User"
+        ]
+        
+        let format = UIGraphicsPDFRendererFormat()
+        format.documentInfo = pdfMetaData as [String: Any]
+        
+        // Use A4 size (595 x 842 points)
+        let pageRect = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let renderer = UIGraphicsPDFRenderer(bounds: pageRect, format: format)
+        
+        return renderer.pdfData { context in
+            for (pageIndex, drawing) in pages.enumerated() {
+                context.beginPage()
+                let cgContext = context.cgContext
+                
+                // White background
+                cgContext.setFillColor(UIColor.white.cgColor)
+                cgContext.fill(pageRect)
+                
+                // Draw page texture as vectors
+                drawPageTexture(in: cgContext, rect: pageRect, paperType: paperType)
+                
+                // Draw the drawing with proper scaling
+                drawPencilKitDrawing(drawing, in: cgContext, pageRect: pageRect)
+                
+                print("Rendered page \(pageIndex + 1) of \(pages.count)")
+            }
+        }
+    }
+    
+    private func drawPageTexture(in context: CGContext, rect: CGRect, paperType: PaperType) {
+        context.saveGState()
+        
+        // Light gray for texture lines
+        context.setStrokeColor(red: 0.8, green: 0.8, blue: 0.8, alpha: 1.0)
+        context.setLineWidth(0.5)
+        
+        // Content area with margins
+        let margin: CGFloat = 50
+        let contentRect = CGRect(
+            x: margin,
+            y: margin,
+            width: rect.width - (margin * 2),
+            height: rect.height - (margin * 2)
+        )
+        
+        switch paperType {
+        case .blank:
+            break
+            
+        case .smallLined:
+            drawLines(in: context, rect: contentRect, spacing: 20)
+        case .mediumLined:
+            drawLines(in: context, rect: contentRect, spacing: 30)
+        case .largeLined:
+            drawLines(in: context, rect: contentRect, spacing: 40)
+            
+        case .smallSquared:
+            drawGrid(in: context, rect: contentRect, spacing: 15)
+        case .mediumSquared:
+            drawGrid(in: context, rect: contentRect, spacing: 25)
+        case .largeSquared:
+            drawGrid(in: context, rect: contentRect, spacing: 35)
+        }
+        
+        context.strokePath()
+        context.restoreGState()
+    }
+    
+    private func drawLines(in context: CGContext, rect: CGRect, spacing: CGFloat) {
+        var y = rect.minY
+        while y <= rect.maxY {
+            context.move(to: CGPoint(x: rect.minX, y: y))
+            context.addLine(to: CGPoint(x: rect.maxX, y: y))
+            y += spacing
+        }
+    }
+    
+    private func drawGrid(in context: CGContext, rect: CGRect, spacing: CGFloat) {
+        // Horizontal lines
+        var y = rect.minY
+        while y <= rect.maxY {
+            context.move(to: CGPoint(x: rect.minX, y: y))
+            context.addLine(to: CGPoint(x: rect.maxX, y: y))
+            y += spacing
+        }
+        
+        // Vertical lines
+        var x = rect.minX
+        while x <= rect.maxX {
+            context.move(to: CGPoint(x: x, y: rect.minY))
+            context.addLine(to: CGPoint(x: x, y: rect.maxY))
+            x += spacing
+        }
+    }
+    
+    private func drawPencilKitDrawing(_ drawing: PKDrawing, in context: CGContext, pageRect: CGRect) {
+        context.saveGState()
+        
+        print("Drawing strokes count: \(drawing.strokes.count)")
+        
+        // Convert from your app's page coordinates to PDF coordinates
+        // Your app uses 595x842 page size, same as PDF, so we just need to account for margins
+        let margin: CGFloat = 50
+        
+        // Transform context to match your page coordinate system
+        context.translateBy(x: margin, y: margin)
+        
+        // Draw each stroke as vector paths
+        for stroke in drawing.strokes {
+            drawStrokeAsVector(stroke, in: context, pageRect: pageRect)
+        }
+        
+        context.restoreGState()
+    }
+    
+    private func drawStrokeAsVector(_ stroke: PKStroke, in context: CGContext, pageRect: CGRect) {
+        context.saveGState()
+        
+        // Set stroke properties
+        let ink = stroke.ink
+        context.setStrokeColor(ink.color.cgColor)
+        
+        // Handle different ink types
+        switch ink.inkType {
+        case .pen:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        case .pencil:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        case .marker:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        case .crayon:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        case .fountainPen:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        case .monoline:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        case .watercolor:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        @unknown default:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        }
+        
+        // Create path from stroke points
+        let strokePath = stroke.path
+        
+        // Convert stroke path to CGPath
+        if strokePath.count > 0 {
+            let path = createSmoothPath(from: strokePath)
+            context.addPath(path)
+            context.strokePath()
+        }
+        
+        context.restoreGState()
+    }
+    
+    private func createSmoothPath(from strokePath: PKStrokePath) -> CGPath {
+        let path = CGMutablePath()
+        
+        guard strokePath.count > 0 else { return path }
+        
+        // Sample points along the stroke path
+        let sampleCount = min(strokePath.count, 100) // Limit samples for performance
+        let step = Float(strokePath.count - 1) / Float(max(sampleCount - 1, 1))
+        
+        var points: [PKStrokePoint] = []
+        
+        for i in 0..<sampleCount {
+            let index = Float(i) * step
+            let point = strokePath.interpolatedPoint(at: CGFloat(index))
+            points.append(point)
+        }
+        
+        guard points.count > 0 else { return path }
+        
+        // Start path with first point
+        let firstPoint = points[0]
+        path.move(to: firstPoint.location)
+        
+        if points.count == 1 {
+            // Single point - draw a small circle
+            let location = firstPoint.location
+            let radius = firstPoint.size.width / 2
+            path.addEllipse(in: CGRect(
+                x: location.x - radius,
+                y: location.y - radius,
+                width: radius * 2,
+                height: radius * 2
+            ))
+        } else if points.count == 2 {
+            // Two points - straight line
+            path.addLine(to: points[1].location)
+        } else {
+            // Multiple points - create smooth curves using quadratic bezier
+            for i in 1..<points.count {
+                let currentPoint = points[i]
+                
+                if i == points.count - 1 {
+                    // Last point - straight line to ensure we end exactly at the point
+                    path.addLine(to: currentPoint.location)
+                } else {
+                    // Use current point as control point for quad curve to next point
+                    let nextPoint = points[i + 1]
+                    let controlPoint = currentPoint.location
+                    let endPoint = CGPoint(
+                        x: (currentPoint.location.x + nextPoint.location.x) / 2,
+                        y: (currentPoint.location.y + nextPoint.location.y) / 2
+                    )
+                    path.addQuadCurve(to: endPoint, control: controlPoint)
+                }
+            }
+        }
+        
+        return path
     }
 }
 

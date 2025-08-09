@@ -32,9 +32,10 @@ class WorkspaceManager: ObservableObject {
         }
     }
     
-    func createWorkspace(title: String = "New Workspace", content: [ContentBlock] = []) {
+    func createWorkspace() {
         let newWorkspace = Workspace(
-            title: title
+            title: "New Workspace",
+            font: "sans"
         )
                 
         // Add to array immediately for UI responsiveness
@@ -114,7 +115,9 @@ class WorkspaceManager: ObservableObject {
             modifiedDate: Date(),
             isStarred: workspace.isStarred,
             isArchived: workspace.isArchived,
-            imageName: workspace.imageName
+            imageName: workspace.imageName,
+            font: workspace.font,
+            isPageFullscreen: workspace.isPageFullscreen
         )
         
         // Update in array first for immediate UI update
@@ -130,11 +133,13 @@ class WorkspaceManager: ObservableObject {
         let updatedWorkspace = Workspace(
             id: workspace.id,
             title: workspace.title,
+            contentBlocks: workspace.contentBlocks,
             createdDate: workspace.createdDate,
             modifiedDate: Date(),
-            isStarred: !workspace.isStarred,
+            isStarred: workspace.isStarred,
             isArchived: workspace.isArchived,
-            imageName: workspace.imageName
+            imageName: workspace.imageName,
+            font: workspace.font
         )
         
         // Update in array first for immediate UI update
@@ -150,11 +155,13 @@ class WorkspaceManager: ObservableObject {
         let updatedWorkspace = Workspace(
             id: workspace.id,
             title: workspace.title,
+            contentBlocks: workspace.contentBlocks,
             createdDate: workspace.createdDate,
             modifiedDate: Date(),
             isStarred: workspace.isStarred,
-            isArchived: !workspace.isArchived,
-            imageName: workspace.imageName
+            isArchived: workspace.isArchived,
+            imageName: workspace.imageName,
+            font: workspace.font
         )
         
         // Update in array first for immediate UI update

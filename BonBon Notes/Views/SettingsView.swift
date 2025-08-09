@@ -85,7 +85,7 @@ struct SettingsSection<Content: View>: View {
             Text(title)
                 .font(.headline)
                 .fontWeight(.semibold)
-                .foregroundColor(.primary)
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 20)
             
             VStack(spacing: 0) {
@@ -115,7 +115,7 @@ struct SettingsRow<Content: View>: View {
             // Icon
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
                 .background(iconColor)
                 .cornerRadius(6)
@@ -123,7 +123,7 @@ struct SettingsRow<Content: View>: View {
             // Title
             Text(title)
                 .font(.system(size: 17))
-                .foregroundColor(.primary)
+                .foregroundStyle(.primary)
             
             Spacer()
             

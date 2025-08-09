@@ -127,7 +127,7 @@ struct ContentView: View {
                         Text("My \(selectedPageFilter.rawValue)")
                             .font(.title)
                             .fontWeight(.bold)
-                            .foregroundColor(.primary)
+                            .tint(.primary)
                         Spacer()
                     }
                     .frame(maxWidth: .infinity)
@@ -141,7 +141,7 @@ struct ContentView: View {
                             }) {
                                 Text(filter.rawValue)
                                     .font(.system(size: 16, weight: .medium))
-                                    .foregroundColor(selectedWNFilter == filter ? .white : .primary)
+                                    .tint(selectedWNFilter == filter ? .white : .primary)
                                     .padding(.horizontal, 20)
                                     .padding(.vertical, 10)
                                     .background(
@@ -167,8 +167,8 @@ struct ContentView: View {
                             }) {
                                 Image(systemName: "line.3.horizontal")
                                     .font(.system(size: 24))
-                                    .foregroundColor(.primary)
                             }
+                            .tint(.primary)
                             .buttonStyle(PlainButtonStyle())
                         }
                     }
@@ -225,13 +225,12 @@ struct ContentView: View {
                         HStack(spacing: 10) {
                             Text("Workspaces")
                                 .font(.title2)
-                                .foregroundColor(.primary)
                                 .brightness(-0.2)
                             Image(systemName: "text.document")
                                 .font(.title2)
-                                .foregroundColor(.primary)
                                 .brightness(-0.2)
                         }
+                        .tint(.primary)
                     }
                     .frame(maxWidth: .infinity)
                     
@@ -241,13 +240,12 @@ struct ContentView: View {
                         HStack(spacing: 10) {
                             Text("Notes")
                                 .font(.title2)
-                                .foregroundColor(.primary)
                                 .brightness(-0.2)
                             Image(systemName: "document")
                                 .font(.title2)
-                                .foregroundColor(.primary)
                                 .brightness(-0.2)
                         }
+                        .tint(.primary)
                     }
                     .frame(maxWidth: .infinity)
                     
@@ -259,11 +257,10 @@ struct ContentView: View {
                         HStack(spacing: 10) {
                             Text("New")
                                 .font(.title2)
-                                .foregroundColor(.primary)
                             Image(systemName: "plus")
                                 .font(.title2)
-                                .foregroundColor(.primary)
                         }
+                        .tint(.primary)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -295,17 +292,16 @@ struct ContentView: View {
                             }) {
                                 HStack {
                                     Image(systemName: "doc.text")
-                                        .foregroundColor(.primary)
                                         .frame(width: 24)
                                     Text("New Note")
                                         .font(.system(size: 18, weight: .medium))
-                                        .foregroundColor(.primary)
                                     Spacer()
                                 }
                                 .brightness(-0.2)
                                 .padding(.horizontal, 20)
                                 .padding(.vertical, 12)
                             }
+                            .tint(.primary)
 
                             Divider()
 
@@ -316,10 +312,8 @@ struct ContentView: View {
                             }) {
                                 HStack {
                                     Image(systemName: "folder")
-                                        .foregroundColor(.primary)
                                         .frame(width: 24)
                                     Text("New Workspace")
-                                        .foregroundColor(.primary)
                                         .font(.system(size: 18, weight: .medium))
                                     Spacer()
                                 }
@@ -327,6 +321,7 @@ struct ContentView: View {
                                 .padding(.horizontal, 20)
                                 .padding(.vertical, 12)
                             }
+                            .tint(.primary)
                         }
                         .padding(.vertical, 16)
                         .background(Color(.systemBackground))
