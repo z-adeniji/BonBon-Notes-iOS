@@ -268,8 +268,8 @@ struct DrawingPreviewView: View {
                         paperType: paperType,
                         pageWidth: geometry.size.width,
                         pageHeight: geometry.size.width * 1.414,
-                        magnifyBy: 1.0,
-                        zoomScale: 1.0
+                        zoomScale: 1.0,
+                        anchor: UnitPoint(x: 0.5, y: 0.5)
                     )
                     
                     if let drawing = drawing {

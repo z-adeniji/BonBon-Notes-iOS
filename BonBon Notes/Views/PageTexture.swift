@@ -15,16 +15,16 @@ struct PageTexture: View {
     let pageWidth: CGFloat
     let pageHeight: CGFloat
     let lineColor: Color
-    let magnifyBy: CGFloat
     let zoomScale: CGFloat
+    let anchor: UnitPoint
     
-    init(paperType: PaperType, pageWidth: CGFloat, pageHeight: CGFloat, lineColor: Color = Color(.systemGray3), magnifyBy: CGFloat, zoomScale: CGFloat) {
+    init(paperType: PaperType, pageWidth: CGFloat, pageHeight: CGFloat, lineColor: Color = Color(.systemGray3), zoomScale: CGFloat, anchor: UnitPoint) {
         self.paperType = paperType
         self.pageWidth = pageWidth
         self.pageHeight = pageHeight
         self.lineColor = lineColor
-        self.magnifyBy = magnifyBy
         self.zoomScale = zoomScale
+        self.anchor = anchor
     }
     
     // MARK: - Texture Implementations
@@ -33,24 +33,24 @@ struct PageTexture: View {
         VStack(spacing: 0) {
             ForEach(0..<Int((pageHeight / CGFloat(spacing)) * 0.85), id: \.self) { _ in
                 Spacer()
-                    .frame(height: (CGFloat(spacing) * magnifyBy * zoomScale) * 0.5)
+                    .frame(height: (CGFloat(spacing) * zoomScale) * 0.5)
                 Rectangle()
                     .fill(lineColor)
-                    .frame(width: (pageWidth * zoomScale * magnifyBy) * 0.85, height: 0.5 * zoomScale * magnifyBy)
+                    .frame(width: (pageWidth * zoomScale) * 0.85, height: 0.5 * zoomScale)
                 Spacer()
-                    .frame(height: (CGFloat(spacing) * magnifyBy * zoomScale) * 0.5)
+                    .frame(height: (CGFloat(spacing) * zoomScale) * 0.5)
             }
         }
-        .frame(width: pageWidth * zoomScale * magnifyBy,
-               height: pageHeight * zoomScale * magnifyBy)
+        .frame(width: pageWidth * zoomScale,
+               height: pageHeight * zoomScale)
         .clipShape(Rectangle())
     }
     
     private func squaredTexture(spacing: Int) -> some View {
-        let scaledSpacing = CGFloat(spacing) * magnifyBy * zoomScale
-        let contentWidth = pageWidth * zoomScale * magnifyBy * 0.85
-        let contentHeight = pageHeight * zoomScale * magnifyBy * 0.85
-        let lineThickness = 0.5 * zoomScale * magnifyBy
+        let scaledSpacing = CGFloat(spacing) * zoomScale
+        let contentWidth = pageWidth * zoomScale * 0.85
+        let contentHeight = pageHeight * zoomScale * 0.85
+        let lineThickness = 0.5 * zoomScale
         
         let horizontalLineCount = Int(contentHeight / scaledSpacing) + 1
         let verticalLineCount = Int(contentWidth / scaledSpacing) + 1
@@ -88,8 +88,8 @@ struct PageTexture: View {
                 }
             }
         }
-        .frame(width: pageWidth * zoomScale * magnifyBy,
-               height: pageHeight * zoomScale * magnifyBy)
+        .frame(width: pageWidth * zoomScale,
+               height: pageHeight * zoomScale)
         .clipShape(Rectangle())
     }
     
@@ -139,25 +139,4 @@ struct PageTexture: View {
     var largeSquareTexture: some View {
         squaredTexture(spacing: largeSize)
     }
-}
-
-#Preview {
-    ZStack {
-        RoundedRectangle(
-            cornerRadius: 10,
-        )
-        .fill(.white)
-        .frame(width: 400, height: 564)
-        
-        PageTexture(
-            paperType: .smallSquared,
-            pageWidth: 400,
-            pageHeight: 564,
-            lineColor: .black,
-            magnifyBy: 1,
-            zoomScale: 1
-        )
-    }
-    .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.width)
-    .background(.red)
 }

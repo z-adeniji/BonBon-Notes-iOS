@@ -7,8 +7,8 @@
 // pen causes page to move for some reason...
 
 import SwiftUI
-@preconcurrency import PencilKit
 import PDFKit
+@preconcurrency import PencilKit
 
 enum ViewMode {
     case book
@@ -47,6 +47,7 @@ struct NoteEditorView: View {
     // Zoom
     @State private var currentZoomScale: CGFloat = 1.0
     @GestureState private var magnifyBy: CGFloat = 1.0
+    @State private var anchor = UnitPoint(x: 0, y: 0)
     
     // Constants for better zoom behavior
     private let pageWidth: CGFloat = 595
@@ -80,6 +81,9 @@ struct NoteEditorView: View {
                 // Apply the final zoom with limits
                 currentZoomScale *= value.magnification
                 currentZoomScale = min(max(currentZoomScale, 0.5), 2.5)
+            }
+            .onChanged{ value in
+                anchor = value.startAnchor
             }
     }
     
@@ -469,26 +473,26 @@ struct NoteEditorView: View {
     
     // MARK: - Book View
     private func bookView(geometry: GeometryProxy) -> some View {
+        //outer page view is scaling weirdly (shadow gets blocked so its the view. fix that
         ScrollView(pageWidth * currentZoomScale > UIScreen.main.bounds.width ? [.horizontal, .vertical]: .vertical, showsIndicators: false) {
             LazyVStack(spacing: basePageSpacing) {
                 ZStack {
                     ZStack{
                         RoundedRectangle(cornerRadius: 8 * currentZoomScale * magnifyBy)
                             .fill(.pageColour)
-                            .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-                            .frame(width: pageWidth * currentZoomScale * magnifyBy,
-                                   height: pageHeight * currentZoomScale * magnifyBy)
+                            .frame(width: pageWidth * currentZoomScale,
+                                   height: pageHeight * currentZoomScale)
                         
                         PageTexture(
                             paperType: note.theme.paperType,
                             pageWidth: pageWidth,
                             pageHeight: pageHeight,
-                            magnifyBy: magnifyBy,
-                            zoomScale: currentZoomScale
+                            zoomScale: currentZoomScale,
+                            anchor: anchor
                         )
                     }
-                    .frame(width: pageWidth * currentZoomScale * magnifyBy,
-                           height: pageHeight * currentZoomScale * magnifyBy)
+                    .frame(width: pageWidth * currentZoomScale,
+                           height: pageHeight * currentZoomScale)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     
                     if pages.indices.contains(currentPageIndex) {
@@ -505,11 +509,9 @@ struct NoteEditorView: View {
                         .frame(width: pageWidth * currentZoomScale,
                                height: pageHeight * currentZoomScale)
                         .clipped()
-                        .scaleEffect(magnifyBy)
                     }
                 }
-                .frame(width: pageWidth * currentZoomScale * magnifyBy,
-                       height: pageHeight * currentZoomScale * magnifyBy)
+                .scaleEffect(magnifyBy, anchor: anchor)
                 .gesture(magnification)
                 .gesture(swipePage)
             }
@@ -536,8 +538,8 @@ struct NoteEditorView: View {
                                 paperType: note.theme.paperType,
                                 pageWidth: pageWidth,
                                 pageHeight: pageHeight,
-                                magnifyBy: magnifyBy,
-                                zoomScale: currentZoomScale
+                                zoomScale: currentZoomScale,
+                                anchor: anchor
                             )
                         }
                         .frame(width: pageWidth * currentZoomScale * magnifyBy,
