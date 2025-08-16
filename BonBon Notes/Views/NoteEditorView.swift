@@ -32,14 +32,6 @@ struct NoteEditorView: View {
     @State private var currentOrientation = UIDevice.current.orientation
     @State private var multiplier: CGFloat = 1
     
-    // Enhanced zoom states
-    @State private var lastZoomScale: CGFloat = 1.0
-    @State private var offset: CGSize = .zero
-    @State private var lastOffset: CGSize = .zero
-    @State private var isZooming = false
-    @State private var isPanning = false
-    @State private var gestureStartLocation: CGPoint = .zero
-    
     // Local state for title editing
     @State private var localTitle: String = ""
     @State private var backgroundColour: String = ""
@@ -49,10 +41,10 @@ struct NoteEditorView: View {
     @GestureState private var magnifyBy: CGFloat = 1.0
     @State private var anchor = UnitPoint(x: 0, y: 0)
     
-    // Constants for better zoom behavior
-    private let pageWidth: CGFloat = 595
-    private let pageHeight: CGFloat = 842
-    private let basePageSpacing: CGFloat = 20
+    // Page stuff
+    @State private var pageWidth: CGFloat = 595
+    @State private var pageHeight: CGFloat = 842
+    @State private var basePageSpacing: CGFloat = 20
     
     // Pen stuff
     @State private var selectedColor: UIColor = .black
@@ -72,7 +64,7 @@ struct NoteEditorView: View {
                 let proposedZoom = currentZoomScale * value.magnification
                 
                 // Clamp the proposed zoom to limits
-                let clampedZoom = min(max(proposedZoom, 0.5), 2.5)
+                let clampedZoom = min(max(proposedZoom, 0.5), 3)
                 
                 // Calculate the appropriate magnifyBy value that respects limits
                 gestureState = clampedZoom / currentZoomScale
@@ -80,7 +72,7 @@ struct NoteEditorView: View {
             .onEnded { value in
                 // Apply the final zoom with limits
                 currentZoomScale *= value.magnification
-                currentZoomScale = min(max(currentZoomScale, 0.5), 2.5)
+                currentZoomScale = min(max(currentZoomScale, 0.5), 3)
             }
             .onChanged{ value in
                 anchor = value.startAnchor
@@ -146,7 +138,8 @@ struct NoteEditorView: View {
             .navigationBarHidden(true)
             .onAppear {
                 localTitle = note.title
-                currentZoomScale = (UIScreen.main.bounds.width / pageWidth) * 0.95
+                pageWidth = UIScreen.main.bounds.width * 0.95
+                pageHeight = pageWidth * sqrt(2)
                 loadPages()
             }
             .onTapGesture {
@@ -166,20 +159,20 @@ struct NoteEditorView: View {
                     print("portrait to landscape")
                     multiplier = pageHeight / pageWidth
                     print("multiplier: \(multiplier)")
+                    currentZoomScale *= multiplier
                 } else if (newOrientation.isPortrait && previousOrientation.isLandscape) {
                     print("landscape to portrait")
                     multiplier = pageWidth / pageHeight
                     print("multiplier: \(multiplier)")
+                    currentZoomScale *= multiplier
                 }
 
                 currentOrientation = newOrientation
                 previousOrientation = newOrientation
 
                 print("previous zoomScale: \(currentZoomScale)")
-                currentZoomScale *= multiplier
                 print("new zoomScale: \(currentZoomScale)")
             }
-
             
             if showPaperTexturePicker {
                 paperTexturePickerGrid
@@ -517,7 +510,6 @@ struct NoteEditorView: View {
             }
             .padding(20)
         }
-        .offset(offset)
         .clipped()
     }
     
@@ -570,7 +562,6 @@ struct NoteEditorView: View {
             }
             .padding(20)
         }
-        .offset(offset)
         .clipped()
     }
     
@@ -855,8 +846,8 @@ extension NoteEditorView {
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = pdfMetaData as [String: Any]
         
-        // Use A4 size (595 x 842 points)
-        let pageRect = CGRect(x: 0, y: 0, width: 595, height: 842)
+        // Use A4 size (Relative to current page size)
+        let pageRect = CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight)
         let renderer = UIGraphicsPDFRenderer(bounds: pageRect, format: format)
         
         return renderer.pdfData { context in
@@ -951,7 +942,6 @@ extension NoteEditorView {
         print("Drawing strokes count: \(drawing.strokes.count)")
         
         // Convert from your app's page coordinates to PDF coordinates
-        // Your app uses 595x842 page size, same as PDF, so we just need to account for margins
         let margin: CGFloat = 50
         
         // Transform context to match your page coordinate system

@@ -18,7 +18,7 @@ struct PreviewCard<T: PreviewableItem>: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let note = item as? Note, let drawingData = note.drawingData {
                     DrawingPreviewView(drawingData: drawingData, paperType: note.theme.paperType)
-                        .frame(height: geometry.size.width * 1.414)
+                        .frame(height: geometry.size.width * sqrt(2))
                         .cornerRadius(10)
                 } else if let workspace = item as? Workspace {
                     WorkspacePreview(workspace: workspace)
@@ -262,12 +262,12 @@ struct DrawingPreviewView: View {
                         .fill(.pageColour)
                         .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
                         .frame(width: geometry.size.width,
-                               height: geometry.size.width * 1.414)
+                               height: geometry.size.width * sqrt(2))
                     
                     PageTexture(
                         paperType: paperType,
                         pageWidth: geometry.size.width,
-                        pageHeight: geometry.size.width * 1.414,
+                        pageHeight: geometry.size.width * sqrt(2),
                         zoomScale: 1.0,
                         anchor: UnitPoint(x: 0.5, y: 0.5)
                     )
@@ -279,17 +279,17 @@ struct DrawingPreviewView: View {
                         )
                         .frame(
                             width: geometry.size.width,
-                            height: geometry.size.width * 1.414
+                            height: geometry.size.width * sqrt(2)
                         )
                         .clipped()
                     }
                 }
                 .frame(width: geometry.size.width,
-                       height: geometry.size.width * 1.414)
+                       height: geometry.size.width * sqrt(2))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .frame(width: geometry.size.width,
-                   height: geometry.size.width * 1.414)
+                   height: geometry.size.width * sqrt(2))
         }
         .onAppear {
             loadDrawing()
@@ -328,7 +328,7 @@ struct PageDrawingPreview: UIViewRepresentable {
         }
         
         // Calculate zoom scale with safety checks
-        let standardPageWidth: CGFloat = 595
+        let standardPageWidth: CGFloat = UIScreen.main.bounds.width
         let currentZoomScale: CGFloat = max(0.1, min(pageWidth / standardPageWidth, 10.0))
         
         // Ensure zoom scale is valid
@@ -366,7 +366,7 @@ struct PageDrawingPreview: UIViewRepresentable {
               drawingBounds.maxX.isFinite && drawingBounds.maxY.isFinite else {
             print("Invalid drawing bounds: \(drawingBounds)")
             // Set reasonable default content size
-            canvasView.contentSize = CGSize(width: 595, height: 842)
+            canvasView.contentSize = CGSize(width: UIScreen.main.bounds.width, height: (UIScreen.main.bounds.width) * sqrt(2))
             canvasView.setContentOffset(.zero, animated: false)
             return
         }

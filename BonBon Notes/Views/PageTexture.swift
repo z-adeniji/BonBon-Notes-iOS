@@ -8,9 +8,9 @@
 import SwiftUI
 
 struct PageTexture: View {
-    let smallSize = 15
-    let mediumSize = 25
-    let largeSize = 35
+    let smallSize = 35
+    let mediumSize = 70
+    let largeSize = 100
     let paperType: PaperType
     let pageWidth: CGFloat
     let pageHeight: CGFloat
@@ -36,7 +36,7 @@ struct PageTexture: View {
                     .frame(height: (CGFloat(spacing) * zoomScale) * 0.5)
                 Rectangle()
                     .fill(lineColor)
-                    .frame(width: (pageWidth * zoomScale) * 0.85, height: 0.5 * zoomScale)
+                    .frame(width: (pageWidth * zoomScale) * 0.85, height: 2 * zoomScale)
                 Spacer()
                     .frame(height: (CGFloat(spacing) * zoomScale) * 0.5)
             }
@@ -50,7 +50,7 @@ struct PageTexture: View {
         let scaledSpacing = CGFloat(spacing) * zoomScale
         let contentWidth = pageWidth * zoomScale * 0.85
         let contentHeight = pageHeight * zoomScale * 0.85
-        let lineThickness = 0.5 * zoomScale
+        let lineThickness = 2 * zoomScale
         
         let horizontalLineCount = Int(contentHeight / scaledSpacing) + 1
         let verticalLineCount = Int(contentWidth / scaledSpacing) + 1
