@@ -39,7 +39,14 @@ struct NoteEditorView: View {
     // Zoom
     @State private var currentZoomScale: CGFloat = 1.0
     @GestureState private var magnifyBy: CGFloat = 1.0
-    @State private var anchor = UnitPoint(x: 0, y: 0)
+    @State private var anchor = UnitPoint(x: 0.5, y: 0.5) // Default to center
+    @State private var scrollPosition = ScrollPosition()
+
+    // Add these new state variables for better scroll tracking:
+    @State private var isZooming = false
+    @State private var zoomStartAnchor: UnitPoint = UnitPoint(x: 0.5, y: 0.5)
+    @State private var zoomStartScale: CGFloat = 1.0
+    @State private var currentScrollOffset: CGPoint = .zero
     
     // Page stuff
     @State private var pageWidth: CGFloat = 595
@@ -57,26 +64,93 @@ struct NoteEditorView: View {
     private let availablePaperTypes: [PaperType] = Array(PaperType.allCases)
     
     // Zoom Stuff
-    var magnification: some Gesture {
+    var simpleMagnificationGesture: some Gesture {
         MagnifyGesture()
             .updating($magnifyBy) { value, gestureState, transaction in
-                // Calculate what the final zoom would be
-                let proposedZoom = currentZoomScale * value.magnification
-                
-                // Clamp the proposed zoom to limits
+                let proposedZoom = zoomStartScale * value.magnification
                 let clampedZoom = min(max(proposedZoom, 0.5), 3)
-                
-                // Calculate the appropriate magnifyBy value that respects limits
-                gestureState = clampedZoom / currentZoomScale
+                gestureState = clampedZoom / zoomStartScale
+            }
+            .onChanged { value in
+                if !isZooming {
+                    isZooming = true
+                    zoomStartAnchor = value.startAnchor
+                    zoomStartScale = currentZoomScale
+                    anchor = value.startAnchor
+                }
             }
             .onEnded { value in
-                // Apply the final zoom with limits
-                currentZoomScale *= value.magnification
-                currentZoomScale = min(max(currentZoomScale, 0.5), 3)
+                let previousScale = currentZoomScale
+                let finalScale = zoomStartScale * value.magnification
+                let clampedScale = min(max(finalScale, 0.5), 3)
+                
+                // Calculate scroll adjustment to keep anchor point stationary
+                let previousWidth = pageWidth * previousScale
+                let previousHeight = pageHeight * previousScale
+                let newWidth = pageWidth * clampedScale
+                let newHeight = pageHeight * clampedScale
+                
+                // How much the anchor point moves in absolute coordinates
+                let anchorAbsoluteX = previousWidth * anchor.x
+                let anchorAbsoluteY = previousHeight * anchor.y
+                let newAnchorAbsoluteX = newWidth * anchor.x
+                let newAnchorAbsoluteY = newHeight * anchor.y
+                
+                let deltaX = newAnchorAbsoluteX - anchorAbsoluteX
+                let deltaY = newAnchorAbsoluteY - anchorAbsoluteY
+                
+                // Update zoom scale
+                currentZoomScale = clampedScale
+                
+                let newScrollX = currentScrollOffset.x + deltaX
+                let newScrollY = currentScrollOffset.y + deltaY
+                
+                scrollPosition.scrollTo(x: newScrollX, y: newScrollY)
+                
+                // Reset zoom state
+                isZooming = false
+                anchor = UnitPoint(x: 0.5, y: 0.5)
+
             }
-            .onChanged{ value in
-                anchor = value.startAnchor
+    }
+    
+    private func handleZoomEnd(value: MagnifyGesture.Value, proxy: ScrollViewProxy) {
+        defer {
+            // Reset zoom state
+            isZooming = false
+            // Keep anchor for a moment to show red dot, then reset
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                anchor = UnitPoint(x: 0.5, y: 0.5)
             }
+        }
+        
+        let previousScale = currentZoomScale
+        let finalScale = zoomStartScale * value.magnification
+        let clampedScale = min(max(finalScale, 0.5), 3)
+        
+        print("Zoom ended - Previous: \(previousScale), New: \(clampedScale)")
+        
+        // Calculate the change in content size
+        let previousWidth = pageWidth * previousScale
+        let previousHeight = pageHeight * previousScale
+        let newWidth = pageWidth * clampedScale
+        let newHeight = pageHeight * clampedScale
+        
+        // Calculate how much the anchor point moved in absolute coordinates
+        let anchorDeltaX = (newWidth - previousWidth) * anchor.x
+        let anchorDeltaY = (newHeight - previousHeight) * anchor.y
+        
+        // Update zoom scale
+        currentZoomScale = clampedScale
+        
+        // Scroll to compensate for the anchor point movement
+        // We need to scroll by the delta to keep the anchor point visually stationary
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
+            // Since we can't get current scroll position easily, we'll use a different approach
+            // Just update without trying to maintain exact position for now
+            // The key is that we're not using the problematic proxy.scrollTo with anchor
+            print("Zoom applied - Scale: \(clampedScale), Anchor delta: (\(anchorDeltaX), \(anchorDeltaY))")
+        }
     }
     
     var swipePage: some Gesture {
@@ -464,17 +538,32 @@ struct NoteEditorView: View {
         }
     }
     
+    private func updateScrollOffset(_ geometry: GeometryProxy) {
+        let frame = geometry.frame(in: .named("scrollCoordinate"))
+        currentScrollOffset = CGPoint(x: -frame.minX, y: -frame.minY)
+    }
+    
     // MARK: - Book View
     private func bookView(geometry: GeometryProxy) -> some View {
-        //outer page view is scaling weirdly (shadow gets blocked so its the view. fix that
-        ScrollView(pageWidth * currentZoomScale > UIScreen.main.bounds.width ? [.horizontal, .vertical]: .vertical, showsIndicators: false) {
+        return ScrollView(pageWidth * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
             LazyVStack(spacing: basePageSpacing) {
                 ZStack {
-                    ZStack{
-                        RoundedRectangle(cornerRadius: 8 * currentZoomScale * magnifyBy)
+                    // Background and texture layer
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8 * currentZoomScale)
                             .fill(.pageColour)
-                            .frame(width: pageWidth * currentZoomScale,
-                                   height: pageHeight * currentZoomScale)
+                            .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                        
+                        // Debug: Red square at anchor position (only show during/after zoom)
+                        if isZooming || anchor != UnitPoint(x: 0.5, y: 0.5) {
+                            Rectangle()
+                                .fill(.red)
+                                .frame(width: 10, height: 10)
+                                .position(
+                                    x: pageWidth * anchor.x,
+                                    y: pageHeight * anchor.y
+                                )
+                        }
                         
                         PageTexture(
                             paperType: note.theme.paperType,
@@ -484,10 +573,10 @@ struct NoteEditorView: View {
                             anchor: anchor
                         )
                     }
-                    .frame(width: pageWidth * currentZoomScale,
-                           height: pageHeight * currentZoomScale)
+                    .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     
+                    // Drawing layer
                     if pages.indices.contains(currentPageIndex) {
                         PageDrawingView(
                             pages: $pages,
@@ -497,23 +586,110 @@ struct NoteEditorView: View {
                             noteManager: noteManager,
                             note: $note,
                             selectedColor: $selectedColor,
-                            currentZoomScale: currentZoomScale, isEraserActive: $isEraserActive
+                            currentZoomScale: currentZoomScale,
+                            isEraserActive: $isEraserActive
                         )
-                        .frame(width: pageWidth * currentZoomScale,
-                               height: pageHeight * currentZoomScale)
+                        .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
                         .clipped()
                     }
                 }
                 .scaleEffect(magnifyBy, anchor: anchor)
-                .gesture(magnification)
+                .gesture(simpleMagnificationGesture)
                 .gesture(swipePage)
             }
             .padding(20)
+            .background(
+                GeometryReader { scrollGeometry in
+                    Color.clear
+                        .onAppear {
+                            updateScrollOffset(scrollGeometry)
+                        }
+                        .onChange(of: scrollGeometry.frame(in: .named("scrollCoordinate"))) { _, _ in
+                            updateScrollOffset(scrollGeometry)
+                        }
+                }
+            )
         }
+        .coordinateSpace(name: "scrollCoordinate")
+        .scrollPosition($scrollPosition)
         .clipped()
     }
     
     // MARK: - Scroll View
+    private func scrollView(geometry: GeometryProxy) -> some View {
+        return ScrollView(pageWidth * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
+            LazyVStack(spacing: basePageSpacing) {
+                ForEach(pages.indices, id: \.self) { pageIndex in
+                    ZStack {
+                        // Background and texture layer
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 8 * currentZoomScale)
+                                .fill(.pageColour)
+                                .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                            
+                            // Debug: Red square at anchor position (only show during/after zoom)
+                            if isZooming || anchor != UnitPoint(x: 0.5, y: 0.5) {
+                                Rectangle()
+                                    .fill(.red)
+                                    .frame(width: 10, height: 10)
+                                    .position(
+                                        x: pageWidth * anchor.x,
+                                        y: pageHeight * anchor.y
+                                    )
+                            }
+                            
+                            PageTexture(
+                                paperType: note.theme.paperType,
+                                pageWidth: pageWidth,
+                                pageHeight: pageHeight,
+                                zoomScale: currentZoomScale,
+                                anchor: anchor
+                            )
+                        }
+                        .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        
+                        // Drawing layer
+                        if pages.indices.contains(currentPageIndex) {
+                            PageDrawingView(
+                                pages: $pages,
+                                currentPageIndex: .constant(pageIndex),
+                                canUndo: $canUndo,
+                                canRedo: $canRedo,
+                                noteManager: noteManager,
+                                note: $note,
+                                selectedColor: $selectedColor,
+                                currentZoomScale: currentZoomScale,
+                                isEraserActive: $isEraserActive
+                            )
+                            .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                            .clipped()
+                        }
+                    }
+                }
+                .scaleEffect(magnifyBy, anchor: anchor)
+                .gesture(simpleMagnificationGesture)
+                .gesture(swipePage)
+            }
+            .padding(20)
+            .background(
+                GeometryReader { scrollGeometry in
+                    Color.clear
+                        .onAppear {
+                            updateScrollOffset(scrollGeometry)
+                        }
+                        .onChange(of: scrollGeometry.frame(in: .named("scrollCoordinate"))) { _, _ in
+                            updateScrollOffset(scrollGeometry)
+                        }
+                }
+            )
+        }
+        .coordinateSpace(name: "scrollCoordinate")
+        .scrollPosition($scrollPosition)
+        .clipped()
+    }
+    
+    /*
     private func scrollView(geometry: GeometryProxy) -> some View {
         ScrollView(pageWidth * currentZoomScale > UIScreen.main.bounds.width ? [.horizontal, .vertical]: .vertical, showsIndicators: false) {
             LazyVStack(spacing: basePageSpacing) {
@@ -557,13 +733,14 @@ struct NoteEditorView: View {
                     }
                     .frame(width: pageWidth * currentZoomScale * magnifyBy,
                            height: pageHeight * currentZoomScale * magnifyBy)
-                    .gesture(magnification)
+                    .gesture(simpleMagnificationGesture)
                 }
             }
             .padding(20)
         }
         .clipped()
     }
+    */
     
     private var colorPickerGrid: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 20) {
