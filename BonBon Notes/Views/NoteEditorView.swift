@@ -52,6 +52,7 @@ struct NoteEditorView: View {
     @State private var pageWidth: CGFloat = 595
     @State private var pageHeight: CGFloat = 842
     @State private var basePageSpacing: CGFloat = 20
+    @Environment(\.undoManager) private var undoManager
     
     // Pen stuff
     @State private var selectedColor: UIColor = .black
@@ -911,11 +912,13 @@ struct NoteEditorView: View {
     }
     
     private func undoAction() {
-        // Will be handled by the drawing views
+        print("undoing")
+        undoManager?.undo()
     }
     
     private func redoAction() {
-        // Will be handled by the drawing views
+        print("redoing")
+        undoManager?.redo()
     }
     
     private func saveAndDismiss() {
