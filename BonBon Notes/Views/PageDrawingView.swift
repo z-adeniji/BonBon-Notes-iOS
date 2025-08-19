@@ -21,6 +21,9 @@ struct PageDrawingView: UIViewRepresentable {
     
     func makeUIView(context: Context) -> PKCanvasView {
         let canvasView = PKCanvasView()
+        if #available(iOS 16.0, *) {
+            canvasView.disableMenuInteractions()
+        }
         canvasView.drawingPolicy = .pencilOnly
         canvasView.backgroundColor = .clear
         canvasView.delegate = context.coordinator
@@ -32,6 +35,7 @@ struct PageDrawingView: UIViewRepresentable {
         
         canvasView.minimumZoomScale = currentZoomScale
         canvasView.maximumZoomScale = currentZoomScale
+        canvasView.gestureRecognizers?.removeAll()
         
         // Set initial drawing
         if pages.indices.contains(currentPageIndex) {
@@ -49,9 +53,10 @@ struct PageDrawingView: UIViewRepresentable {
         }
         
         DispatchQueue.main.async {
+            canvasView.becomeFirstResponder()
             context.coordinator.updateUndoRedoState(canvasView)
         }
-        
+
         return canvasView
     }
     
@@ -217,4 +222,26 @@ struct PageDrawingView: UIViewRepresentable {
             saveTimer?.invalidate()
         }
     }
+}
+
+extension UIView {
+    var subviewsRecursive: [UIView] {
+        return subviews + subviews.flatMap { $0.subviewsRecursive }
+    }
+}
+
+extension PKCanvasView {
+    @available(iOS 16.0, *)
+    func disableMenuInteractions() {
+        let views = [self] + self.subviewsRecursive
+        for view in views {
+            for interaction in view.interactions where interaction is UIEditMenuInteraction {
+                view.removeInteraction(interaction)
+            }
+        }
+    }
+}
+
+extension UIView {
+    open override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 }

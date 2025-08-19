@@ -271,7 +271,6 @@ struct DrawingPreviewView: View {
                         zoomScale: 1.0,
                         anchor: UnitPoint(x: 0.5, y: 0.5)
                     )
-                    .background(.red)
                     
                     if let drawing = drawing {
                         PageDrawingPreview(

@@ -15,6 +15,67 @@ enum ViewMode {
     case scroll
 }
 
+struct MultiFingerTapModifier: UIViewRepresentable {
+    let numberOfFingers: Int
+    let numberOfTaps: Int
+    let action: () -> Void
+    
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = UIColor.clear
+        view.isUserInteractionEnabled = true
+        
+        let tapGesture = UITapGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleTap)
+        )
+        tapGesture.numberOfTapsRequired = numberOfTaps
+        tapGesture.numberOfTouchesRequired = numberOfFingers
+        
+        // CRITICAL: Allow other gestures to work simultaneously
+        tapGesture.cancelsTouchesInView = false
+        tapGesture.delaysTouchesBegan = false
+        tapGesture.delaysTouchesEnded = false
+        
+        view.addGestureRecognizer(tapGesture)
+        
+        return view
+    }
+    
+    func updateUIView(_ uiView: UIView, context: Context) {}
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(action: action)
+    }
+    
+    class Coordinator: NSObject {
+        let action: () -> Void
+        
+        init(action: @escaping () -> Void) {
+            self.action = action
+        }
+        
+        @objc func handleTap() {
+            action()
+        }
+    }
+}
+
+// Extension to make it easier to use
+extension View {
+    func onMultiFingerTap(fingers: Int = 2, taps: Int = 2, perform action: @escaping () -> Void) -> some View {
+        self.overlay(
+            MultiFingerTapModifier(numberOfFingers: fingers, numberOfTaps: taps, action: action)
+                .allowsHitTesting(false) // Changed to false to let touches pass through
+        )
+    }
+    
+    // Convenience method for two-finger double tap (maintains backward compatibility)
+    func onTwoFingerDoubleTap(perform action: @escaping () -> Void) -> some View {
+        self.onMultiFingerTap(fingers: 2, taps: 2, perform: action)
+    }
+}
+
 struct NoteEditorView: View {
     @Binding var note: Note
     @Environment(\.dismiss) var dismiss
@@ -65,7 +126,7 @@ struct NoteEditorView: View {
     private let availablePaperTypes: [PaperType] = Array(PaperType.allCases)
     
     // Zoom Stuff
-    var simpleMagnificationGesture: some Gesture {
+    var magnificationGesture: some Gesture {
         MagnifyGesture()
             .updating($magnifyBy) { value, gestureState, transaction in
                 let proposedZoom = zoomStartScale * value.magnification
@@ -111,7 +172,6 @@ struct NoteEditorView: View {
                 // Reset zoom state
                 isZooming = false
                 anchor = UnitPoint(x: 0.5, y: 0.5)
-
             }
     }
     
@@ -590,13 +650,24 @@ struct NoteEditorView: View {
                             currentZoomScale: currentZoomScale,
                             isEraserActive: $isEraserActive
                         )
+                        .onAppear {
+                            disableSystemUndoGestures()
+                        }
                         .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
                         .clipped()
                     }
                 }
                 .scaleEffect(magnifyBy, anchor: anchor)
-                .gesture(simpleMagnificationGesture)
+                .gesture(magnificationGesture)
                 .gesture(swipePage)
+                .onMultiFingerTap(fingers: 2, taps: 1) {
+                    print("undoing")
+                    undoManager?.undo()
+                }
+                .onMultiFingerTap(fingers: 3, taps: 1) {
+                    print("redoing")
+                    undoManager?.redo()
+                }
             }
             .padding(20)
             .background(
@@ -669,7 +740,7 @@ struct NoteEditorView: View {
                     }
                 }
                 .scaleEffect(magnifyBy, anchor: anchor)
-                .gesture(simpleMagnificationGesture)
+                .gesture(magnificationGesture)
                 .gesture(swipePage)
             }
             .padding(20)
@@ -689,59 +760,6 @@ struct NoteEditorView: View {
         .scrollPosition($scrollPosition)
         .clipped()
     }
-    
-    /*
-    private func scrollView(geometry: GeometryProxy) -> some View {
-        ScrollView(pageWidth * currentZoomScale > UIScreen.main.bounds.width ? [.horizontal, .vertical]: .vertical, showsIndicators: false) {
-            LazyVStack(spacing: basePageSpacing) {
-                ForEach(pages.indices, id: \.self) { pageIndex in
-                    ZStack {
-                        ZStack{
-                            RoundedRectangle(cornerRadius: 8 * currentZoomScale * magnifyBy)
-                                .fill(.pageColour)
-                                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-                                .frame(width: pageWidth * currentZoomScale * magnifyBy,
-                                       height: pageHeight * currentZoomScale * magnifyBy)
-                            
-                            PageTexture(
-                                paperType: note.theme.paperType,
-                                pageWidth: pageWidth,
-                                pageHeight: pageHeight,
-                                zoomScale: currentZoomScale,
-                                anchor: anchor
-                            )
-                        }
-                        .frame(width: pageWidth * currentZoomScale * magnifyBy,
-                               height: pageHeight * currentZoomScale * magnifyBy)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        
-                        if pages.indices.contains(currentPageIndex) {
-                            PageDrawingView(
-                                pages: $pages,
-                                currentPageIndex: $currentPageIndex,
-                                canUndo: $canUndo,
-                                canRedo: $canRedo,
-                                noteManager: noteManager,
-                                note: $note,
-                                selectedColor: $selectedColor,
-                                currentZoomScale: currentZoomScale, isEraserActive: $isEraserActive
-                            )
-                            .frame(width: pageWidth * currentZoomScale,
-                                   height: pageHeight * currentZoomScale)
-                            .clipped()
-                            .scaleEffect(magnifyBy)
-                        }
-                    }
-                    .frame(width: pageWidth * currentZoomScale * magnifyBy,
-                           height: pageHeight * currentZoomScale * magnifyBy)
-                    .gesture(simpleMagnificationGesture)
-                }
-            }
-            .padding(20)
-        }
-        .clipped()
-    }
-    */
     
     private var colorPickerGrid: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 20) {
@@ -924,6 +942,37 @@ struct NoteEditorView: View {
     private func saveAndDismiss() {
         saveNote()
         dismiss()
+    }
+    
+    //default apple gesture stuff
+    private func disableSystemUndoGestures() {
+        // Get windows from all connected scenes
+        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
+            return
+        }
+        
+        let windows = windowScene.windows
+        
+        // Look for UITextEffectsWindow (usually index 1, but let's be safe)
+        for window in windows {
+            if NSStringFromClass(type(of: window)) == "UITextEffectsWindow" {
+                if window.subviews.count > 0 {
+                    let containerView = window.subviews[0]
+                    if containerView.subviews.count > 1 {
+                        let gestureContainer = containerView.subviews[1]
+                        
+                        // Disable the specific gesture recognizers
+                        gestureContainer.gestureRecognizers?.forEach { recognizer in
+                            if NSStringFromClass(type(of: recognizer)).contains("UndoGestureRecognizer") ||
+                               recognizer.numberOfTouches >= 3 {
+                                recognizer.isEnabled = false
+                                print("Disabled system undo gesture: \(recognizer)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
