@@ -56,7 +56,20 @@ struct PageDrawingView: UIViewRepresentable {
             canvasView.becomeFirstResponder()
             context.coordinator.updateUndoRedoState(canvasView)
         }
+        
+        let twoFingerTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTwoFingerTap))
+        twoFingerTap.numberOfTouchesRequired = 2
+        twoFingerTap.numberOfTapsRequired = 1
+        
+        let threeFingerTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleThreeFingerTap))
+        threeFingerTap.numberOfTouchesRequired = 3
+        threeFingerTap.numberOfTapsRequired = 1
+        
+        canvasView.addGestureRecognizer(twoFingerTap)
+        canvasView.addGestureRecognizer(threeFingerTap)
 
+        context.coordinator.canvasView = canvasView
+        
         return canvasView
     }
     
@@ -125,6 +138,8 @@ struct PageDrawingView: UIViewRepresentable {
         @Binding var isEraserActive: Bool
         let noteManager: NoteManager
         @Binding var note: Note
+        
+        weak var canvasView: PKCanvasView?
         
         // Add a debouncing mechanism to prevent too frequent saves
         private var saveTimer: Timer?
@@ -217,6 +232,33 @@ struct PageDrawingView: UIViewRepresentable {
                 }
             }
         }
+        
+        
+        @objc func handleTwoFingerTap() {
+            print("Two finger tap detected - undoing")
+            DispatchQueue.main.async { [weak self] in
+                guard let canvasView = self?.getCanvasView() else { return }
+                canvasView.undoManager?.undo()
+                self?.updateUndoRedoState(canvasView)
+            }
+        }
+
+        @objc func handleThreeFingerTap() {
+            print("Three finger tap detected - redoing")
+            DispatchQueue.main.async { [weak self] in
+                guard let canvasView = self?.getCanvasView() else { return }
+                canvasView.undoManager?.redo()
+                self?.updateUndoRedoState(canvasView)
+            }
+        }
+
+        private func getCanvasView() -> PKCanvasView? {
+            // You'll need to store a weak reference to the canvas view
+            // Add this property to Coordinator: weak var canvasView: PKCanvasView?
+            // And set it in makeUIView: context.coordinator.canvasView = canvasView
+            return canvasView
+        }
+        
         
         deinit {
             saveTimer?.invalidate()

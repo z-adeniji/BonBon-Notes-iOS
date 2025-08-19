@@ -4,7 +4,7 @@
 //
 //  Created by Zainab Adeniji on 20/06/2025.
 //
-// pen causes page to move for some reason...
+//
 
 import SwiftUI
 import PDFKit
@@ -61,18 +61,12 @@ struct MultiFingerTapModifier: UIViewRepresentable {
     }
 }
 
-// Extension to make it easier to use
 extension View {
-    func onMultiFingerTap(fingers: Int = 2, taps: Int = 2, perform action: @escaping () -> Void) -> some View {
+    func onMultiFingerTap(fingers: Int, taps: Int, perform action: @escaping () -> Void) -> some View {
         self.overlay(
             MultiFingerTapModifier(numberOfFingers: fingers, numberOfTaps: taps, action: action)
-                .allowsHitTesting(false) // Changed to false to let touches pass through
+                .allowsHitTesting(false)
         )
-    }
-    
-    // Convenience method for two-finger double tap (maintains backward compatibility)
-    func onTwoFingerDoubleTap(perform action: @escaping () -> Void) -> some View {
-        self.onMultiFingerTap(fingers: 2, taps: 2, perform: action)
     }
 }
 
@@ -606,10 +600,9 @@ struct NoteEditorView: View {
     
     // MARK: - Book View
     private func bookView(geometry: GeometryProxy) -> some View {
-        return ScrollView(pageWidth * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
+        ScrollView(pageWidth * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
             LazyVStack(spacing: basePageSpacing) {
                 ZStack {
-                    // Background and texture layer
                     ZStack {
                         RoundedRectangle(cornerRadius: 8 * currentZoomScale)
                             .fill(.pageColour)
@@ -637,7 +630,6 @@ struct NoteEditorView: View {
                     .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     
-                    // Drawing layer
                     if pages.indices.contains(currentPageIndex) {
                         PageDrawingView(
                             pages: $pages,
@@ -650,9 +642,6 @@ struct NoteEditorView: View {
                             currentZoomScale: currentZoomScale,
                             isEraserActive: $isEraserActive
                         )
-                        .onAppear {
-                            disableSystemUndoGestures()
-                        }
                         .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
                         .clipped()
                     }
@@ -660,14 +649,6 @@ struct NoteEditorView: View {
                 .scaleEffect(magnifyBy, anchor: anchor)
                 .gesture(magnificationGesture)
                 .gesture(swipePage)
-                .onMultiFingerTap(fingers: 2, taps: 1) {
-                    print("undoing")
-                    undoManager?.undo()
-                }
-                .onMultiFingerTap(fingers: 3, taps: 1) {
-                    print("redoing")
-                    undoManager?.redo()
-                }
             }
             .padding(20)
             .background(
@@ -942,37 +923,6 @@ struct NoteEditorView: View {
     private func saveAndDismiss() {
         saveNote()
         dismiss()
-    }
-    
-    //default apple gesture stuff
-    private func disableSystemUndoGestures() {
-        // Get windows from all connected scenes
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
-            return
-        }
-        
-        let windows = windowScene.windows
-        
-        // Look for UITextEffectsWindow (usually index 1, but let's be safe)
-        for window in windows {
-            if NSStringFromClass(type(of: window)) == "UITextEffectsWindow" {
-                if window.subviews.count > 0 {
-                    let containerView = window.subviews[0]
-                    if containerView.subviews.count > 1 {
-                        let gestureContainer = containerView.subviews[1]
-                        
-                        // Disable the specific gesture recognizers
-                        gestureContainer.gestureRecognizers?.forEach { recognizer in
-                            if NSStringFromClass(type(of: recognizer)).contains("UndoGestureRecognizer") ||
-                               recognizer.numberOfTouches >= 3 {
-                                recognizer.isEnabled = false
-                                print("Disabled system undo gesture: \(recognizer)")
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
