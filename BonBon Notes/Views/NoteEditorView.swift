@@ -140,17 +140,17 @@ struct NoteEditorView: View {
                 let finalScale = zoomStartScale * value.magnification
                 let clampedScale = min(max(finalScale, 0.5), 3)
                 
-                // Calculate scroll adjustment to keep anchor point stationary
-                let previousWidth = pageWidth * previousScale
-                let previousHeight = pageHeight * previousScale
-                let newWidth = pageWidth * clampedScale
-                let newHeight = pageHeight * clampedScale
+                // Calculate content dimensions based on view mode
+                let (previousContentWidth, previousContentHeight, newContentWidth, newContentHeight) = calculateContentDimensions(
+                    previousScale: previousScale,
+                    newScale: clampedScale
+                )
                 
-                // How much the anchor point moves in absolute coordinates
-                let anchorAbsoluteX = previousWidth * anchor.x
-                let anchorAbsoluteY = previousHeight * anchor.y
-                let newAnchorAbsoluteX = newWidth * anchor.x
-                let newAnchorAbsoluteY = newHeight * anchor.y
+                // Calculate how much the anchor point moves in absolute coordinates
+                let anchorAbsoluteX = previousContentWidth * anchor.x
+                let anchorAbsoluteY = previousContentHeight * anchor.y
+                let newAnchorAbsoluteX = newContentWidth * anchor.x
+                let newAnchorAbsoluteY = newContentHeight * anchor.y
                 
                 let deltaX = newAnchorAbsoluteX - anchorAbsoluteX
                 let deltaY = newAnchorAbsoluteY - anchorAbsoluteY
@@ -158,6 +158,7 @@ struct NoteEditorView: View {
                 // Update zoom scale
                 currentZoomScale = clampedScale
                 
+                // Adjust scroll position to keep anchor point stationary
                 let newScrollX = currentScrollOffset.x + deltaX
                 let newScrollY = currentScrollOffset.y + deltaY
                 
@@ -168,43 +169,29 @@ struct NoteEditorView: View {
                 anchor = UnitPoint(x: 0.5, y: 0.5)
             }
     }
-    
-    private func handleZoomEnd(value: MagnifyGesture.Value, proxy: ScrollViewProxy) {
-        defer {
-            // Reset zoom state
-            isZooming = false
-            // Keep anchor for a moment to show red dot, then reset
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                anchor = UnitPoint(x: 0.5, y: 0.5)
-            }
-        }
-        
-        let previousScale = currentZoomScale
-        let finalScale = zoomStartScale * value.magnification
-        let clampedScale = min(max(finalScale, 0.5), 3)
-        
-        print("Zoom ended - Previous: \(previousScale), New: \(clampedScale)")
-        
-        // Calculate the change in content size
-        let previousWidth = pageWidth * previousScale
-        let previousHeight = pageHeight * previousScale
-        let newWidth = pageWidth * clampedScale
-        let newHeight = pageHeight * clampedScale
-        
-        // Calculate how much the anchor point moved in absolute coordinates
-        let anchorDeltaX = (newWidth - previousWidth) * anchor.x
-        let anchorDeltaY = (newHeight - previousHeight) * anchor.y
-        
-        // Update zoom scale
-        currentZoomScale = clampedScale
-        
-        // Scroll to compensate for the anchor point movement
-        // We need to scroll by the delta to keep the anchor point visually stationary
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
-            // Since we can't get current scroll position easily, we'll use a different approach
-            // Just update without trying to maintain exact position for now
-            // The key is that we're not using the problematic proxy.scrollTo with anchor
-            print("Zoom applied - Scale: \(clampedScale), Anchor delta: (\(anchorDeltaX), \(anchorDeltaY))")
+
+    private func calculateContentDimensions(previousScale: CGFloat, newScale: CGFloat) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+        switch viewMode {
+        case .book:
+            // Book view: single page dimensions
+            let previousWidth = pageWidth * previousScale
+            let previousHeight = pageHeight * previousScale
+            let newWidth = pageWidth * newScale
+            let newHeight = pageHeight * newScale
+            return (previousWidth, previousHeight, newWidth, newHeight)
+            
+        case .scroll:
+            // Scroll view: total content dimensions including all pages and spacing
+            let totalPages = CGFloat(pages.count)
+            let totalSpacing = basePageSpacing * (totalPages - 1)
+            let padding: CGFloat = 40 // Top and bottom padding
+            
+            let previousWidth = pageWidth * previousScale
+            let previousHeight = (pageHeight * previousScale * totalPages) + totalSpacing + padding
+            let newWidth = pageWidth * newScale
+            let newHeight = (pageHeight * newScale * totalPages) + totalSpacing + padding
+            
+            return (previousWidth, previousHeight, newWidth, newHeight)
         }
     }
     
@@ -646,10 +633,10 @@ struct NoteEditorView: View {
                         .clipped()
                     }
                 }
-                .scaleEffect(magnifyBy, anchor: anchor)
                 .gesture(magnificationGesture)
                 .gesture(swipePage)
             }
+            .scaleEffect(magnifyBy, anchor: anchor)
             .padding(20)
             .background(
                 GeometryReader { scrollGeometry in
@@ -671,10 +658,9 @@ struct NoteEditorView: View {
     // MARK: - Scroll View
     private func scrollView(geometry: GeometryProxy) -> some View {
         return ScrollView(pageWidth * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
-            LazyVStack(spacing: basePageSpacing) {
+            LazyVStack(spacing: basePageSpacing * currentZoomScale) {
                 ForEach(pages.indices, id: \.self) { pageIndex in
                     ZStack {
-                        // Background and texture layer
                         ZStack {
                             RoundedRectangle(cornerRadius: 8 * currentZoomScale)
                                 .fill(.pageColour)
@@ -703,7 +689,7 @@ struct NoteEditorView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         
                         // Drawing layer
-                        if pages.indices.contains(currentPageIndex) {
+                        if pages.indices.contains(pageIndex) {
                             PageDrawingView(
                                 pages: $pages,
                                 currentPageIndex: .constant(pageIndex),
@@ -720,10 +706,10 @@ struct NoteEditorView: View {
                         }
                     }
                 }
-                .scaleEffect(magnifyBy, anchor: anchor)
-                .gesture(magnificationGesture)
-                .gesture(swipePage)
             }
+            .scaleEffect(magnifyBy, anchor: anchor)
+            .gesture(magnificationGesture)
+            .gesture(swipePage)
             .padding(20)
             .background(
                 GeometryReader { scrollGeometry in
