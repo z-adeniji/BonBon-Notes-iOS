@@ -30,15 +30,11 @@ struct PageTexture: View {
     // MARK: - Texture Implementations
     
     private func linedTexture(spacing: Int) -> some View {
-        VStack(spacing: 0) {
+        VStack(spacing: (CGFloat(spacing) * zoomScale)) {
             ForEach(0..<Int((pageHeight / CGFloat(spacing)) * 0.85), id: \.self) { _ in
-                Spacer()
-                    .frame(height: (CGFloat(spacing) * zoomScale) * 0.5)
                 Rectangle()
                     .fill(lineColor)
                     .frame(width: (pageWidth * zoomScale) * 0.85, height: 2 * zoomScale)
-                Spacer()
-                    .frame(height: (CGFloat(spacing) * zoomScale) * 0.5)
             }
         }
         .frame(width: pageWidth * zoomScale,

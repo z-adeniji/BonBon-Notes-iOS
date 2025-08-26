@@ -25,7 +25,7 @@ struct ContentView: View {
     @StateObject private var noteManager = NoteManager()
     @StateObject private var workspaceManager = WorkspaceManager()
     @State private var selectedWNFilter: WNFilter = .recent
-    @State private var selectedPageFilter: PageFilter = .workspaces
+    @State private var selectedPageFilter: PageFilter = .notes
     @State private var isLandscape: Bool = false
     @State private var newFileToggle: Bool = false
     @State private var editing: Bool = false

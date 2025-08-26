@@ -256,40 +256,48 @@ struct DrawingPreviewView: View {
     
     var body: some View {
         GeometryReader { geometry in
-            ZStack {
+            LazyVStack() {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(.pageColour)
-                        .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-                        .frame(width: geometry.size.width,
-                               height: geometry.size.width * sqrt(2))
-                    
-                    PageTexture(
-                        paperType: paperType,
-                        pageWidth: geometry.size.width,
-                        pageHeight: geometry.size.width * sqrt(2),
-                        zoomScale: 1.0,
-                        anchor: UnitPoint(x: 0.5, y: 0.5)
-                    )
-                    
-                    if let drawing = drawing {
-                        PageDrawingPreview(
-                            drawing: drawing,
-                            pageWidth: geometry.size.width
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8 * 1)
+                            .fill(.yellow.opacity(0.5))
+                            //.fill(.pageColour)
+                            .frame(
+                                width: geometry.size.width,
+                                height: geometry.size.width * sqrt(2)
+                            )
+                        
+                        PageTexture(
+                            paperType: paperType,
+                            pageWidth: 1000,
+                            pageHeight: 1000 * sqrt(2),
+                            zoomScale: (geometry.size.width / 1000),
+                            anchor: UnitPoint(x: 0.5, y: 0.5)
                         )
+                        .background(.red.opacity(0.5))
                         .frame(
                             width: geometry.size.width,
                             height: geometry.size.width * sqrt(2)
                         )
-                        .clipped()
+                        
+                        if let drawing = drawing {
+                            PageDrawingPreview(
+                                drawing: drawing,
+                                pageWidth: geometry.size.width,
+                                zoomScale: (geometry.size.width / 1300)
+                            )
+                            .frame(
+                                width: geometry.size.width,
+                                height: geometry.size.width * sqrt(2)
+                            )
+                            .background(.blue.opacity(0.5))
+                            .clipped()
+                        }
                     }
+                    .frame(width: geometry.size.width, height: geometry.size.width * sqrt(2))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .frame(width: geometry.size.width,
-                       height: geometry.size.width * sqrt(2))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
             }
-            .frame(width: geometry.size.width,
-                   height: geometry.size.width * sqrt(2))
         }
         .onAppear {
             loadDrawing()
@@ -314,6 +322,7 @@ struct DrawingPreviewView: View {
 struct PageDrawingPreview: UIViewRepresentable {
     let drawing: PKDrawing
     let pageWidth: CGFloat
+    let zoomScale: CGFloat
     
     func makeUIView(context: Context) -> PKCanvasView {
         let canvasView = PKCanvasView()
@@ -321,28 +330,20 @@ struct PageDrawingPreview: UIViewRepresentable {
         canvasView.isOpaque = false
         canvasView.isUserInteractionEnabled = false
         
+        canvasView.minimumZoomScale = zoomScale
+        canvasView.maximumZoomScale = zoomScale
+        canvasView.zoomScale = zoomScale
+        
         // Validate pageWidth to prevent NaN
         guard pageWidth > 0 && pageWidth.isFinite else {
-            print("Invalid pageWidth: \(pageWidth)")
             return canvasView
         }
         
-        // Calculate zoom scale with safety checks
-        let standardPageWidth: CGFloat = UIScreen.main.bounds.width
-        let currentZoomScale: CGFloat = max(0.1, min(pageWidth / standardPageWidth, 10.0))
-        
         // Ensure zoom scale is valid
-        guard currentZoomScale > 0 && currentZoomScale.isFinite else {
-            print("Invalid zoom scale calculated: \(currentZoomScale)")
+        guard zoomScale > 0 && zoomScale.isFinite else {
             canvasView.drawing = drawing
             return canvasView
         }
-        
-        print("Setting zoom scale: \(currentZoomScale)")
-        
-        canvasView.minimumZoomScale = currentZoomScale
-        canvasView.maximumZoomScale = currentZoomScale
-        canvasView.zoomScale = currentZoomScale
         
         // Set initial drawing
         canvasView.drawing = drawing
@@ -364,7 +365,6 @@ struct PageDrawingPreview: UIViewRepresentable {
         // Validate drawing bounds
         guard drawingBounds.width.isFinite && drawingBounds.height.isFinite &&
               drawingBounds.maxX.isFinite && drawingBounds.maxY.isFinite else {
-            print("Invalid drawing bounds: \(drawingBounds)")
             // Set reasonable default content size
             canvasView.contentSize = CGSize(width: UIScreen.main.bounds.width, height: (UIScreen.main.bounds.width) * sqrt(2))
             canvasView.setContentOffset(.zero, animated: false)

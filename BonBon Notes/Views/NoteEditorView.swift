@@ -104,8 +104,9 @@ struct NoteEditorView: View {
     @State private var currentScrollOffset: CGPoint = .zero
     
     // Page stuff
-    @State private var pageWidth: CGFloat = 595
-    @State private var pageHeight: CGFloat = 842
+    @State private var pageWidth: CGFloat = 1000
+    @State private var pageHeight: CGFloat = 1000 * sqrt(2)
+    @State private var pageViewScale = 1.0
     @State private var basePageSpacing: CGFloat = 20
     @Environment(\.undoManager) private var undoManager
     
@@ -231,77 +232,78 @@ struct NoteEditorView: View {
     ]
     
     var body: some View {
-        ZStack{
-            VStack(spacing: 0) {
-                topToolbar
-                utilityBar
-                
-                // Page navigation bar (only show in book mode)
-                if viewMode == .book {
-                    pageNavigationBar
-                }
-                
-                // Main drawing area - switch between book and scroll view
-                GeometryReader { geometry in
+        GeometryReader { geometry in
+            ZStack{
+                VStack(spacing: 0) {
+                    topToolbar
+                    utilityBar
+                    
+                    // Page navigation bar (only show in book mode)
                     if viewMode == .book {
-                        bookView(geometry: geometry)
-                    } else {
-                        scrollView(geometry: geometry)
+                        pageNavigationBar
+                    }
+                    
+                    // Main drawing area - switch between book and scroll view
+                    GeometryReader { geometry in
+                        if viewMode == .book {
+                            bookView(geometry: geometry)
+                        } else {
+                            scrollView(geometry: geometry)
+                        }
                     }
                 }
-            }
-            .background(.noteUiBackground)
-            .navigationBarHidden(true)
-            .onAppear {
-                localTitle = note.title
-                pageWidth = UIScreen.main.bounds.width * 0.95
-                pageHeight = pageWidth * sqrt(2)
-                loadPages()
-            }
-            .onTapGesture {
-                showPaperTexturePicker = false
-                showColorPicker = false
-            }
-            .onChange(of: localTitle) { oldTitle, newTitle in
-                note.title = newTitle
-                print("New Title: \(newTitle)")
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
-                let newOrientation = UIDevice.current.orientation
+                .background(.noteUiBackground)
+                .navigationBarHidden(true)
+                .onAppear {
+                    localTitle = note.title
+                    pageViewScale = (geometry.size.width / pageWidth) * 0.95
+                    loadPages()
+                }
+                .onTapGesture {
+                    showPaperTexturePicker = false
+                    showColorPicker = false
+                }
+                .onChange(of: localTitle) { oldTitle, newTitle in
+                    note.title = newTitle
+                    print("New Title: \(newTitle)")
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                    let newOrientation = UIDevice.current.orientation
 
-                print("Current: \(newOrientation), Previous: \(previousOrientation)")
+                    print("Current: \(newOrientation), Previous: \(previousOrientation)")
 
-                if (newOrientation.isLandscape && previousOrientation.isPortrait) {
-                    print("portrait to landscape")
-                    multiplier = pageHeight / pageWidth
-                    print("multiplier: \(multiplier)")
-                    currentZoomScale *= multiplier
-                } else if (newOrientation.isPortrait && previousOrientation.isLandscape) {
-                    print("landscape to portrait")
-                    multiplier = pageWidth / pageHeight
-                    print("multiplier: \(multiplier)")
-                    currentZoomScale *= multiplier
+                    if (newOrientation.isLandscape && previousOrientation.isPortrait) {
+                        print("portrait to landscape")
+                        multiplier = pageHeight / pageWidth
+                        print("multiplier: \(multiplier)")
+                        currentZoomScale *= multiplier
+                    } else if (newOrientation.isPortrait && previousOrientation.isLandscape) {
+                        print("landscape to portrait")
+                        multiplier = pageWidth / pageHeight
+                        print("multiplier: \(multiplier)")
+                        currentZoomScale *= multiplier
+                    }
+
+                    currentOrientation = newOrientation
+                    previousOrientation = newOrientation
+
+                    print("previous zoomScale: \(currentZoomScale)")
+                    print("new zoomScale: \(currentZoomScale)")
+                }
+                
+                if showPaperTexturePicker {
+                    paperTexturePickerGrid
+                        .onAppear() {
+                            showColorPicker = false
+                        }
                 }
 
-                currentOrientation = newOrientation
-                previousOrientation = newOrientation
-
-                print("previous zoomScale: \(currentZoomScale)")
-                print("new zoomScale: \(currentZoomScale)")
-            }
-            
-            if showPaperTexturePicker {
-                paperTexturePickerGrid
-                    .onAppear() {
-                        showColorPicker = false
-                    }
-            }
-
-            if showColorPicker {
-                colorPickerGrid
-                    .onAppear() {
-                        showPaperTexturePicker = false
-                    }
+                if showColorPicker {
+                    colorPickerGrid
+                        .onAppear() {
+                            showPaperTexturePicker = false
+                        }
+                }
             }
         }
     }
@@ -587,13 +589,16 @@ struct NoteEditorView: View {
     
     // MARK: - Book View
     private func bookView(geometry: GeometryProxy) -> some View {
-        ScrollView(pageWidth * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
+        ScrollView(pageWidth * pageViewScale * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
             LazyVStack(spacing: basePageSpacing) {
                 ZStack {
                     ZStack {
                         RoundedRectangle(cornerRadius: 8 * currentZoomScale)
                             .fill(.pageColour)
-                            .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                            .frame(
+                                width: pageWidth * pageViewScale * currentZoomScale,
+                                height: pageHeight * pageViewScale * currentZoomScale
+                            )
                         
                         // Debug: Red square at anchor position (only show during/after zoom)
                         if isZooming || anchor != UnitPoint(x: 0.5, y: 0.5) {
@@ -613,8 +618,12 @@ struct NoteEditorView: View {
                             zoomScale: currentZoomScale,
                             anchor: anchor
                         )
+                        .scaleEffect(pageViewScale)
                     }
-                    .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                    .frame(
+                        width: pageWidth * pageViewScale * currentZoomScale,
+                        height: pageHeight * pageViewScale * currentZoomScale
+                    )
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     
                     if pages.indices.contains(currentPageIndex) {
@@ -629,7 +638,10 @@ struct NoteEditorView: View {
                             currentZoomScale: currentZoomScale,
                             isEraserActive: $isEraserActive
                         )
-                        .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                        .frame(
+                            width: pageWidth * pageViewScale * currentZoomScale,
+                            height: pageHeight * pageViewScale * currentZoomScale
+                        )
                         .clipped()
                     }
                 }
@@ -657,14 +669,17 @@ struct NoteEditorView: View {
     
     // MARK: - Scroll View
     private func scrollView(geometry: GeometryProxy) -> some View {
-        return ScrollView(pageWidth * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
+        return ScrollView(pageWidth * pageViewScale * currentZoomScale > geometry.size.width ? [.horizontal, .vertical] : .vertical, showsIndicators: false) {
             LazyVStack(spacing: basePageSpacing * currentZoomScale) {
                 ForEach(pages.indices, id: \.self) { pageIndex in
                     ZStack {
                         ZStack {
                             RoundedRectangle(cornerRadius: 8 * currentZoomScale)
                                 .fill(.pageColour)
-                                .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                                .frame(
+                                    width: pageWidth * pageViewScale * currentZoomScale,
+                                    height: pageHeight * pageViewScale * currentZoomScale
+                                )
                             
                             // Debug: Red square at anchor position (only show during/after zoom)
                             if isZooming || anchor != UnitPoint(x: 0.5, y: 0.5) {
@@ -672,20 +687,23 @@ struct NoteEditorView: View {
                                     .fill(.red)
                                     .frame(width: 10, height: 10)
                                     .position(
-                                        x: pageWidth * anchor.x,
-                                        y: pageHeight * anchor.y
+                                        x: pageWidth * pageViewScale * anchor.x,
+                                        y: pageHeight * pageViewScale * anchor.y
                                     )
                             }
                             
                             PageTexture(
                                 paperType: note.theme.paperType,
-                                pageWidth: pageWidth,
-                                pageHeight: pageHeight,
+                                pageWidth: pageWidth * pageViewScale,
+                                pageHeight: pageHeight * pageViewScale,
                                 zoomScale: currentZoomScale,
                                 anchor: anchor
                             )
                         }
-                        .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                        .frame(
+                            width: pageWidth * pageViewScale * currentZoomScale,
+                            height: pageHeight * pageViewScale * currentZoomScale
+                        )
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         
                         // Drawing layer
@@ -701,7 +719,10 @@ struct NoteEditorView: View {
                                 currentZoomScale: currentZoomScale,
                                 isEraserActive: $isEraserActive
                             )
-                            .frame(width: pageWidth * currentZoomScale, height: pageHeight * currentZoomScale)
+                            .frame(
+                                width: pageWidth * pageViewScale * currentZoomScale,
+                                height: pageHeight * pageViewScale * currentZoomScale
+                            )
                             .clipped()
                         }
                     }
