@@ -21,6 +21,9 @@ struct PageDrawingView: UIViewRepresentable {
     
     func makeUIView(context: Context) -> PKCanvasView {
         let canvasView = PKCanvasView()
+        
+        canvasView.contentSize = CGSize(width: 1000, height: 1000 * sqrt(2))
+        
         if #available(iOS 16.0, *) {
             canvasView.disableMenuInteractions()
         }
@@ -74,6 +77,8 @@ struct PageDrawingView: UIViewRepresentable {
     }
     
     func updateUIView(_ canvasView: PKCanvasView, context: Context) {
+        canvasView.contentSize = CGSize(width: 1000, height: 1000 * sqrt(2))
+        
         // Only update if we have a valid page and it's different
         if pages.indices.contains(currentPageIndex) {
             let newDrawing = pages[currentPageIndex]

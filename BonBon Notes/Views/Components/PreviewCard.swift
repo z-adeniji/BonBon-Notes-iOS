@@ -260,8 +260,7 @@ struct DrawingPreviewView: View {
                 ZStack {
                     ZStack {
                         RoundedRectangle(cornerRadius: 8 * 1)
-                            .fill(.yellow.opacity(0.5))
-                            //.fill(.pageColour)
+                            .fill(.pageColour)
                             .frame(
                                 width: geometry.size.width,
                                 height: geometry.size.width * sqrt(2)
@@ -274,7 +273,6 @@ struct DrawingPreviewView: View {
                             zoomScale: (geometry.size.width / 1000),
                             anchor: UnitPoint(x: 0.5, y: 0.5)
                         )
-                        .background(.red.opacity(0.5))
                         .frame(
                             width: geometry.size.width,
                             height: geometry.size.width * sqrt(2)
@@ -284,13 +282,12 @@ struct DrawingPreviewView: View {
                             PageDrawingPreview(
                                 drawing: drawing,
                                 pageWidth: geometry.size.width,
-                                zoomScale: (geometry.size.width / 1300)
+                                zoomScale: (geometry.size.width / 1000)
                             )
                             .frame(
                                 width: geometry.size.width,
                                 height: geometry.size.width * sqrt(2)
                             )
-                            .background(.blue.opacity(0.5))
                             .clipped()
                         }
                     }

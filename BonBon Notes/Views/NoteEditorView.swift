@@ -635,7 +635,7 @@ struct NoteEditorView: View {
                             noteManager: noteManager,
                             note: $note,
                             selectedColor: $selectedColor,
-                            currentZoomScale: currentZoomScale,
+                            currentZoomScale: currentZoomScale * pageViewScale,
                             isEraserActive: $isEraserActive
                         )
                         .frame(
