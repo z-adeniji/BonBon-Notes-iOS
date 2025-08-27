@@ -131,8 +131,9 @@ struct NoteEditorView: View {
             .onChanged { value in
                 if !isZooming {
                     isZooming = true
-                    zoomStartAnchor = value.startAnchor
                     zoomStartScale = currentZoomScale
+                    // Convert the gesture anchor to normalized coordinates (0-1)
+                    zoomStartAnchor = value.startAnchor
                     anchor = value.startAnchor
                 }
             }
@@ -141,25 +142,32 @@ struct NoteEditorView: View {
                 let finalScale = zoomStartScale * value.magnification
                 let clampedScale = min(max(finalScale, 0.5), 3)
                 
-                // Calculate content dimensions based on view mode
-                let (previousContentWidth, previousContentHeight, newContentWidth, newContentHeight) = calculateContentDimensions(
-                    previousScale: previousScale,
-                    newScale: clampedScale
-                )
+                // Calculate actual content dimensions
+                let previousContentWidth = pageWidth * pageViewScale * previousScale
+                let previousContentHeight = pageHeight * pageViewScale * previousScale
+                let newContentWidth = pageWidth * pageViewScale * clampedScale
+                let newContentHeight = pageHeight * pageViewScale * clampedScale
                 
-                // Calculate how much the anchor point moves in absolute coordinates
+                // For scroll view, we need to account for multiple pages
+                let (totalPreviousHeight, totalNewHeight) = viewMode == .scroll ?
+                    calculateScrollViewTotalHeight(previousScale: previousScale, newScale: clampedScale) :
+                    (previousContentHeight, newContentHeight)
+                
+                // Calculate anchor point in absolute coordinates
                 let anchorAbsoluteX = previousContentWidth * anchor.x
-                let anchorAbsoluteY = previousContentHeight * anchor.y
-                let newAnchorAbsoluteX = newContentWidth * anchor.x
-                let newAnchorAbsoluteY = newContentHeight * anchor.y
+                let anchorAbsoluteY = (viewMode == .scroll ? totalPreviousHeight : previousContentHeight) * anchor.y
                 
+                let newAnchorAbsoluteX = newContentWidth * anchor.x
+                let newAnchorAbsoluteY = (viewMode == .scroll ? totalNewHeight : newContentHeight) * anchor.y
+                
+                // Calculate the offset change
                 let deltaX = newAnchorAbsoluteX - anchorAbsoluteX
                 let deltaY = newAnchorAbsoluteY - anchorAbsoluteY
                 
                 // Update zoom scale
                 currentZoomScale = clampedScale
                 
-                // Adjust scroll position to keep anchor point stationary
+                // Adjust scroll position to keep anchor point visually stationary
                 let newScrollX = currentScrollOffset.x + deltaX
                 let newScrollY = currentScrollOffset.y + deltaY
                 
@@ -171,29 +179,19 @@ struct NoteEditorView: View {
             }
     }
 
-    private func calculateContentDimensions(previousScale: CGFloat, newScale: CGFloat) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
-        switch viewMode {
-        case .book:
-            // Book view: single page dimensions
-            let previousWidth = pageWidth * previousScale
-            let previousHeight = pageHeight * previousScale
-            let newWidth = pageWidth * newScale
-            let newHeight = pageHeight * newScale
-            return (previousWidth, previousHeight, newWidth, newHeight)
-            
-        case .scroll:
-            // Scroll view: total content dimensions including all pages and spacing
-            let totalPages = CGFloat(pages.count)
-            let totalSpacing = basePageSpacing * (totalPages - 1)
-            let padding: CGFloat = 40 // Top and bottom padding
-            
-            let previousWidth = pageWidth * previousScale
-            let previousHeight = (pageHeight * previousScale * totalPages) + totalSpacing + padding
-            let newWidth = pageWidth * newScale
-            let newHeight = (pageHeight * newScale * totalPages) + totalSpacing + padding
-            
-            return (previousWidth, previousHeight, newWidth, newHeight)
-        }
+    // Add this helper function for scroll view height calculations:
+    private func calculateScrollViewTotalHeight(previousScale: CGFloat, newScale: CGFloat) -> (CGFloat, CGFloat) {
+        let totalPages = CGFloat(pages.count)
+        let totalSpacing = basePageSpacing * currentZoomScale * (totalPages - 1)
+        let padding: CGFloat = 40 // Top and bottom padding
+        
+        let previousPageHeight = pageHeight * pageViewScale * previousScale
+        let newPageHeight = pageHeight * pageViewScale * newScale
+        
+        let previousTotalHeight = (previousPageHeight * totalPages) + totalSpacing + padding
+        let newTotalHeight = (newPageHeight * totalPages) + totalSpacing + padding
+        
+        return (previousTotalHeight, newTotalHeight)
     }
     
     var swipePage: some Gesture {
@@ -606,8 +604,8 @@ struct NoteEditorView: View {
                                 .fill(.red)
                                 .frame(width: 10, height: 10)
                                 .position(
-                                    x: pageWidth * anchor.x,
-                                    y: pageHeight * anchor.y
+                                    x: (pageWidth * pageViewScale * currentZoomScale) * anchor.x,
+                                    y: (pageHeight * pageViewScale * currentZoomScale) * anchor.y
                                 )
                         }
                         
@@ -687,8 +685,8 @@ struct NoteEditorView: View {
                                     .fill(.red)
                                     .frame(width: 10, height: 10)
                                     .position(
-                                        x: pageWidth * pageViewScale * anchor.x,
-                                        y: pageHeight * pageViewScale * anchor.y
+                                        x: (pageWidth * pageViewScale * currentZoomScale) * anchor.x,
+                                        y: (pageHeight * pageViewScale * currentZoomScale) * anchor.y
                                     )
                             }
                             
